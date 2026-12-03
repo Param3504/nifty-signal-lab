@@ -37,7 +37,7 @@ def _close_trade(position: dict, date, raw_price: float, reason: str, costs: Cos
     return trade, net
 
 
-def _metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame, initial_capital: float) -> dict:
+def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame, initial_capital: float) -> dict:
     final = float(equity.iloc[-1])
     years = max((candles["date"].iloc[-1] - candles["date"].iloc[0]).days / 365.25, 1e-9)
     total_return = (final / initial_capital - 1) * 100
@@ -141,7 +141,7 @@ def run_backtest(
 
     equity_series = pd.Series(equity)
     return {
-        "metrics": _metrics(equity_series, trades, frame, initial_capital),
+        "metrics": compute_metrics(equity_series, trades, frame, initial_capital),
         "trades": trades,
         "equity": [
             {"date": d.strftime("%Y-%m-%d"), "equity": round(v, 2)}

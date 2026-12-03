@@ -4,6 +4,7 @@ import EquityChart from "./components/EquityChart";
 import MetricsGrid from "./components/MetricsGrid";
 import TipsPanel from "./components/TipsPanel";
 import TradesTable from "./components/TradesTable";
+import WalkForwardPanel from "./components/WalkForwardPanel";
 import type { BacktestResult, StrategyForm, SymbolInfo, Tip } from "./types";
 
 const DEFAULT_FORM: StrategyForm = {
@@ -178,6 +179,8 @@ export default function App() {
           </section>
         </>
       )}
+
+      <WalkForwardPanel form={form} />
 
       <TipsPanel tips={tips} onGenerate={generate} busy={busy === "tip"} message={tipMessage} />
     </main>

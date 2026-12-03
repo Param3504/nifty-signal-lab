@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.backtest.costs import CostModel
 from app.backtest.engine import StrategyParams, run_backtest
+from app.backtest.walkforward import walk_forward
 from app.config import DEFAULT_START, DEFAULT_SYMBOL
 from app.data import downloader, store
 from app.tips.generator import build_tip
@@ -41,6 +42,13 @@ class StrategyRequest(BaseModel):
             time_limit_days=self.time_limit_days,
             exit_on_sell=self.exit_on_sell,
         )
+
+
+class WalkForwardRequest(StrategyRequest):
+    train_days: int = Field(756, ge=60, le=5000)
+    test_days: int = Field(252, ge=20, le=2000)
+    fast_grid: list[int] = Field(default_factory=lambda: [5, 10, 20], max_length=10)
+    slow_grid: list[int] = Field(default_factory=lambda: [30, 50, 100, 200], max_length=10)
 
 
 def _candles_or_404(conn, symbol: str):
@@ -91,6 +99,27 @@ def backtest(request: StrategyRequest) -> dict:
         costs=CostModel(),
         initial_capital=request.initial_capital,
     )
+    result["symbol"] = request.symbol
+    return result
+
+
+@app.post("/api/walkforward")
+def walkforward(request: WalkForwardRequest) -> dict:
+    with store.connect() as conn:
+        candles = _candles_or_404(conn, request.symbol)
+    try:
+        result = walk_forward(
+            candles,
+            request.params(),
+            train_days=request.train_days,
+            test_days=request.test_days,
+            fast_grid=request.fast_grid,
+            slow_grid=request.slow_grid,
+            costs=CostModel(),
+            initial_capital=request.initial_capital,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     result["symbol"] = request.symbol
     return result
 

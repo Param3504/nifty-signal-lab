@@ -5,6 +5,7 @@ import type {
   SymbolInfo,
   Tip,
   TipResponse,
+  WalkForwardResult,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -33,6 +34,8 @@ export const api = {
   download: (symbol: string, start: string) =>
     post<DownloadResult>("/api/download", { symbol, start }),
   backtest: (form: StrategyForm) => post<BacktestResult>("/api/backtest", form),
+  walkForward: (form: StrategyForm, trainDays: number, testDays: number) =>
+    post<WalkForwardResult>("/api/walkforward", { ...form, train_days: trainDays, test_days: testDays }),
   tips: () => request<Tip[]>("/api/tips"),
   generateTip: (form: StrategyForm) => post<TipResponse>("/api/tips/generate", form),
 };

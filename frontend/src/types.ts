@@ -80,3 +80,26 @@ export interface DownloadResult {
   first_date: string;
   last_date: string;
 }
+
+export interface WalkForwardFold {
+  train_start: string;
+  train_end: string;
+  test_start: string;
+  test_end: string;
+  fast: number;
+  slow: number;
+  train_return_pct: number;
+  test_return_pct: number;
+  test_buy_hold_pct: number;
+  test_trades: number;
+}
+
+export interface WalkForwardResult {
+  symbol: string;
+  metrics: Metrics;
+  folds: WalkForwardFold[];
+  equity: EquityPoint[];
+  fold_count: number;
+  positive_folds: number;
+  trade_count: number;
+}

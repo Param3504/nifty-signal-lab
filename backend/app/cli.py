@@ -3,6 +3,7 @@ import json
 
 from app.backtest.costs import CostModel
 from app.backtest.engine import StrategyParams, run_backtest
+from app.backtest.walkforward import walk_forward
 from app.config import DEFAULT_START, DEFAULT_SYMBOL
 from app.data import downloader, store
 from app.tips.generator import build_tip
@@ -42,6 +43,11 @@ def main() -> None:
     tip = commands.add_parser("tip")
     _add_strategy_args(tip)
 
+    walkforward = commands.add_parser("walkforward")
+    _add_strategy_args(walkforward)
+    walkforward.add_argument("--train-days", type=int, default=756)
+    walkforward.add_argument("--test-days", type=int, default=252)
+
     args = parser.parse_args()
 
     with store.connect() as conn:
@@ -58,6 +64,29 @@ def main() -> None:
         if args.command == "backtest":
             result = run_backtest(candles, _params(args), costs=CostModel())
             print(json.dumps(result["metrics"], indent=2))
+            return
+
+        if args.command == "walkforward":
+            try:
+                result = walk_forward(
+                    candles,
+                    _params(args),
+                    train_days=args.train_days,
+                    test_days=args.test_days,
+                    costs=CostModel(),
+                )
+            except ValueError as error:
+                raise SystemExit(str(error))
+            print(json.dumps(result["metrics"], indent=2))
+            print(f"Folds: {result['fold_count']}, profitable: {result['positive_folds']}")
+            for fold in result["folds"]:
+                print(
+                    f"{fold['test_start']} to {fold['test_end']}  "
+                    f"{fold['fast']}/{fold['slow']}  "
+                    f"test {fold['test_return_pct']:>7.2f}%  "
+                    f"buy and hold {fold['test_buy_hold_pct']:>7.2f}%  "
+                    f"trades {fold['test_trades']}"
+                )
             return
 
         generated = build_tip(args.symbol, candles, _params(args))

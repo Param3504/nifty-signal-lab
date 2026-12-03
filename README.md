@@ -13,6 +13,7 @@ Backtest rules:
 
 - A signal on a day's close is traded at the next day's open, so there is no look-ahead
 - Each trade has a target, a stop and a time limit; if a stop and target both fall inside one candle, the stop wins
+- Walk-forward testing chooses settings on a training window and scores them only on the following unseen window
 - Costs cover STT, stamp duty, exchange and SEBI charges, GST and slippage
 
 ## Run it on Windows (PowerShell)
@@ -52,6 +53,7 @@ python -m app.cli download --symbol ^NSEI --csv path\to\file.csv
 python -m app.cli download --symbol ^NSEI --start 2015-01-01
 python -m app.cli backtest --fast 20 --slow 50 --target 4 --stop 2 --days 10
 python -m app.cli tip --symbol ^NSEI
+python -m app.cli walkforward --train-days 756 --test-days 252
 ```
 
 ## API
@@ -62,6 +64,7 @@ python -m app.cli tip --symbol ^NSEI
 | GET | `/api/symbols` | stored symbols and date ranges |
 | POST | `/api/download` | fetch and store history |
 | POST | `/api/backtest` | run the strategy and return metrics, trades and equity |
+| POST | `/api/walkforward` | train on past windows, score only on the next unseen windows |
 | POST | `/api/tips/generate` | create a tip if the latest candle has a signal |
 | GET | `/api/tips` | list logged tips |
 
@@ -69,10 +72,9 @@ Tips are unique per symbol, side and signal date, so checking twice never duplic
 
 ## Roadmap
 
-1. Walk-forward validation and parameter sweeps
-2. Triple-barrier labels and a LightGBM model against the baseline
-3. News features extracted with Claude
-4. Paper-trading tracker that scores every logged tip
+1. Triple-barrier labels and a LightGBM model against the baseline
+2. News features extracted with Claude
+3. Paper-trading tracker that scores every logged tip
 
 ## Disclaimer
 
