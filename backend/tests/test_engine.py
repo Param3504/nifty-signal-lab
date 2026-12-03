@@ -1,0 +1,94 @@
+import pandas as pd
+
+from app.backtest.costs import CostModel
+from app.backtest.engine import StrategyParams, run_backtest
+
+ZERO = CostModel(
+    brokerage_pct=0,
+    stt_pct=0,
+    stamp_duty_buy_pct=0,
+    exchange_pct=0,
+    sebi_pct=0,
+    slippage_pct=0,
+)
+
+
+def injected(length, buys=(), sells=()):
+    return pd.DataFrame(
+        {
+            "buy": [i in buys for i in range(length)],
+            "sell": [i in sells for i in range(length)],
+        }
+    )
+
+
+def test_target_hit_gives_profit(make_candles):
+    candles = make_candles([100, 100, 100, 100, 100, 100], spread=0.0)
+    candles.loc[3, "high"] = 105.0
+    params = StrategyParams(target_pct=4.0, stop_pct=2.0, time_limit_days=10)
+    result = run_backtest(candles, params, costs=ZERO, signals=injected(6, buys={1}))
+    trade = result["trades"][0]
+    assert trade["reason"] == "target"
+    assert trade["exit_price"] == 104.0
+    assert trade["pnl"] > 0
+
+
+def test_stop_hit_gives_loss(make_candles):
+    candles = make_candles([100] * 6)
+    candles.loc[3, "low"] = 97.0
+    params = StrategyParams(target_pct=4.0, stop_pct=2.0, time_limit_days=10)
+    result = run_backtest(candles, params, costs=ZERO, signals=injected(6, buys={1}))
+    trade = result["trades"][0]
+    assert trade["reason"] == "stop"
+    assert trade["exit_price"] == 98.0
+    assert trade["pnl"] < 0
+
+
+def test_stop_wins_when_both_levels_touch_same_bar(make_candles):
+    candles = make_candles([100] * 6)
+    candles.loc[3, "low"] = 90.0
+    candles.loc[3, "high"] = 110.0
+    params = StrategyParams(target_pct=4.0, stop_pct=2.0, time_limit_days=10)
+    result = run_backtest(candles, params, costs=ZERO, signals=injected(6, buys={1}))
+    assert result["trades"][0]["reason"] == "stop"
+
+
+def test_time_limit_exit(make_candles):
+    candles = make_candles([100] * 10)
+    params = StrategyParams(target_pct=10.0, stop_pct=10.0, time_limit_days=3)
+    result = run_backtest(candles, params, costs=ZERO, signals=injected(10, buys={1}))
+    assert result["trades"][0]["reason"] == "time"
+    assert result["trades"][0]["entry_date"] != result["trades"][0]["exit_date"]
+
+
+def test_sell_signal_exits_at_next_open(make_candles):
+    candles = make_candles([100, 100, 100, 100, 102, 102, 102, 102])
+    params = StrategyParams(target_pct=20.0, stop_pct=20.0, time_limit_days=50)
+    result = run_backtest(candles, params, costs=ZERO, signals=injected(8, buys={0}, sells={3}))
+    trade = result["trades"][0]
+    assert trade["reason"] == "signal"
+    assert trade["exit_price"] == 102.0
+
+
+def test_open_position_closed_at_end(make_candles):
+    candles = make_candles([100, 100, 100, 100, 100])
+    params = StrategyParams(target_pct=50.0, stop_pct=50.0, time_limit_days=50)
+    result = run_backtest(candles, params, costs=ZERO, signals=injected(5, buys={0}))
+    assert result["trades"][-1]["reason"] == "end"
+
+
+def test_costs_reduce_final_equity(make_candles):
+    candles = make_candles([100, 100, 100, 100, 100, 100])
+    candles.loc[3, "high"] = 105.0
+    params = StrategyParams(target_pct=4.0, stop_pct=2.0, time_limit_days=10)
+    free = run_backtest(candles, params, costs=ZERO, signals=injected(6, buys={1}))
+    paid = run_backtest(candles, params, costs=CostModel(), signals=injected(6, buys={1}))
+    assert paid["metrics"]["final_equity"] < free["metrics"]["final_equity"]
+    assert paid["metrics"]["total_fees"] > 0
+
+
+def test_equity_curve_matches_candle_count(make_candles):
+    candles = make_candles([100 + i for i in range(60)])
+    result = run_backtest(candles, StrategyParams(fast=3, slow=10), costs=CostModel())
+    assert len(result["equity"]) == len(candles)
+    assert result["metrics"]["max_drawdown_pct"] <= 0

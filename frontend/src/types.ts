@@ -1,0 +1,82 @@
+export interface SymbolInfo {
+  symbol: string;
+  candles: number;
+  first_date: string;
+  last_date: string;
+}
+
+export interface StrategyForm {
+  symbol: string;
+  fast: number;
+  slow: number;
+  target_pct: number;
+  stop_pct: number;
+  time_limit_days: number;
+  exit_on_sell: boolean;
+  initial_capital: number;
+}
+
+export interface Metrics {
+  final_equity: number;
+  total_return_pct: number;
+  cagr_pct: number;
+  max_drawdown_pct: number;
+  trades: number;
+  win_rate_pct: number;
+  avg_trade_pct: number;
+  profit_factor: number | null;
+  total_fees: number;
+  buy_hold_return_pct: number;
+}
+
+export interface Trade {
+  entry_date: string;
+  exit_date: string;
+  entry_price: number;
+  exit_price: number;
+  units: number;
+  pnl: number;
+  return_pct: number;
+  reason: string;
+  fees: number;
+}
+
+export interface EquityPoint {
+  date: string;
+  equity: number;
+}
+
+export interface BacktestResult {
+  symbol: string;
+  metrics: Metrics;
+  trades: Trade[];
+  equity: EquityPoint[];
+  round_trip_cost_pct: number;
+}
+
+export interface Tip {
+  id?: number;
+  symbol: string;
+  side: "buy" | "sell";
+  issued_at: string;
+  signal_date: string;
+  entry_low: number | null;
+  entry_high: number | null;
+  target: number | null;
+  stop: number | null;
+  time_limit_days: number | null;
+  rationale: string;
+}
+
+export interface TipResponse {
+  tip: Tip | null;
+  created?: boolean;
+  message?: string;
+}
+
+export interface DownloadResult {
+  symbol: string;
+  candles: number;
+  first_date: string;
+  last_date: string;
+}
