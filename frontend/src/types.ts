@@ -103,3 +103,12 @@ export interface WalkForwardResult {
   positive_folds: number;
   trade_count: number;
 }
+
+export interface CandleRow {
+  date: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  patterns: string[];
+}

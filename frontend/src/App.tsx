@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import DataViewer from "./components/DataViewer";
 import EquityChart from "./components/EquityChart";
 import MetricsGrid from "./components/MetricsGrid";
 import TipsPanel from "./components/TipsPanel";
@@ -38,7 +39,10 @@ export default function App() {
   const [tipMessage, setTipMessage] = useState("");
   const [busy, setBusy] = useState<"" | "download" | "backtest" | "tip">("");
 
+  const [dataVersion, setDataVersion] = useState(0);
+
   const refresh = useCallback(async () => {
+    setDataVersion((n) => n + 1);
     const [symbolList, tipList] = await Promise.all([api.symbols(), api.tips()]);
     setSymbols(symbolList);
     setTips(tipList);
@@ -171,6 +175,8 @@ export default function App() {
           </button>
         </section>
       </div>
+
+      {symbols.some((s) => s.symbol === form.symbol) && <DataViewer symbol={form.symbol} refreshKey={dataVersion} />}
 
       {result && (
         <>

@@ -321,3 +321,9 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+.candle-up line { stroke: #16a34a; }
+.candle-up rect { fill: #16a34a; }
+.candle-down line { stroke: #dc2626; }
+.candle-down rect { fill: #dc2626; }
+.marker { fill: #f59e0b; }

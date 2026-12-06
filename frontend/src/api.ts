@@ -1,5 +1,6 @@
 import type {
   BacktestResult,
+  CandleRow,
   DownloadResult,
   StrategyForm,
   SymbolInfo,
@@ -38,6 +39,8 @@ export const api = {
   backtest: (form: StrategyForm) => post<BacktestResult>("/api/backtest", form),
   walkForward: (form: StrategyForm, trainDays: number, testDays: number) =>
     post<WalkForwardResult>("/api/walkforward", { ...form, train_days: trainDays, test_days: testDays }),
+  candles: (symbol: string, limit: number) =>
+    request<CandleRow[]>(`/api/candles?symbol=${encodeURIComponent(symbol)}&limit=${limit}`),
   tips: () => request<Tip[]>("/api/tips"),
   generateTip: (form: StrategyForm) => post<TipResponse>("/api/tips/generate", form),
 };
