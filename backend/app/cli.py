@@ -1,11 +1,12 @@
 import argparse
 import json
+from pathlib import Path
 
 from app.backtest.costs import CostModel
 from app.backtest.engine import StrategyParams, run_backtest
 from app.backtest.walkforward import walk_forward
 from app.models.lgbm_walkforward import model_walk_forward
-from app.config import DEFAULT_START, DEFAULT_SYMBOL
+from app.config import DB_PATH, DEFAULT_START, DEFAULT_SYMBOL
 from app.data import angel, downloader, store
 from app.tips.generator import build_tip
 
@@ -42,6 +43,10 @@ def main() -> None:
     angel_download.add_argument("--symbol", default=DEFAULT_SYMBOL)
     angel_download.add_argument("--start", default=DEFAULT_START)
 
+    export = commands.add_parser("export")
+    export.add_argument("--symbol", default=DEFAULT_SYMBOL)
+    export.add_argument("--out")
+
     commands.add_parser("angel-check")
 
     backtest = commands.add_parser("backtest")
@@ -72,6 +77,16 @@ def main() -> None:
         return
 
     with store.connect() as conn:
+        if args.command == "export":
+            stored = store.load_candles(conn, args.symbol)
+            if stored.empty:
+                raise SystemExit(f"No data for {args.symbol}. Run the download command first.")
+            name = args.symbol.replace("^", "").replace("/", "_")
+            target = Path(args.out) if args.out else DB_PATH.parent / f"{name}.csv"
+            stored.to_csv(target, index=False)
+            print(f"Wrote {len(stored)} rows to {target.resolve()}")
+            return
+
         if args.command == "angel-download":
             try:
                 candles = angel.fetch_daily(args.symbol, args.start)
