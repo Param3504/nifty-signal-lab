@@ -327,3 +327,8 @@ th {
 .candle-down line { stroke: #dc2626; }
 .candle-down rect { fill: #dc2626; }
 .marker { fill: #f59e0b; }
+
+.bars { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
+.bars li { display: grid; grid-template-columns: 180px 1fr 56px; gap: 10px; align-items: center; font-size: 13px; }
+.bar { background: rgba(127, 127, 127, 0.15); border-radius: 4px; height: 8px; overflow: hidden; }
+.bar div { background: #3b82f6; height: 100%; }

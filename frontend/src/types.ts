@@ -112,3 +112,26 @@ export interface CandleRow {
   close: number;
   patterns: string[];
 }
+
+export interface ModelFold {
+  test_start: string;
+  test_end: string;
+  train_rows: number;
+  train_win_rate_pct: number;
+  signals: number;
+  test_return_pct: number;
+  test_buy_hold_pct: number;
+  test_trades: number;
+}
+
+export interface ModelResult {
+  symbol: string;
+  metrics: Metrics;
+  folds: ModelFold[];
+  equity: EquityPoint[];
+  fold_count: number;
+  positive_folds: number;
+  trade_count: number;
+  threshold: number;
+  importances: { feature: string; importance: number }[];
+}

@@ -3,6 +3,7 @@ import { api } from "./api";
 import DataViewer from "./components/DataViewer";
 import EquityChart from "./components/EquityChart";
 import MetricsGrid from "./components/MetricsGrid";
+import ModelPanel from "./components/ModelPanel";
 import TipsPanel from "./components/TipsPanel";
 import TradesTable from "./components/TradesTable";
 import WalkForwardPanel from "./components/WalkForwardPanel";
@@ -197,6 +198,8 @@ export default function App() {
       )}
 
       <WalkForwardPanel form={form} />
+
+      <ModelPanel form={form} />
 
       <TipsPanel tips={tips} onGenerate={generate} busy={busy === "tip"} message={tipMessage} />
     </main>
