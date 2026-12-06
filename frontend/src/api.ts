@@ -33,6 +33,8 @@ export const api = {
   symbols: () => request<SymbolInfo[]>("/api/symbols"),
   download: (symbol: string, start: string) =>
     post<DownloadResult>("/api/download", { symbol, start }),
+  downloadAngel: (symbol: string, start: string) =>
+    post<DownloadResult>("/api/download/angel", { symbol, start }),
   backtest: (form: StrategyForm) => post<BacktestResult>("/api/backtest", form),
   walkForward: (form: StrategyForm, trainDays: number, testDays: number) =>
     post<WalkForwardResult>("/api/walkforward", { ...form, train_days: trainDays, test_days: testDays }),

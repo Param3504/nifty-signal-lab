@@ -4,8 +4,9 @@ import json
 from app.backtest.costs import CostModel
 from app.backtest.engine import StrategyParams, run_backtest
 from app.backtest.walkforward import walk_forward
+from app.models.lgbm_walkforward import model_walk_forward
 from app.config import DEFAULT_START, DEFAULT_SYMBOL
-from app.data import downloader, store
+from app.data import angel, downloader, store
 from app.tips.generator import build_tip
 
 
@@ -37,11 +38,23 @@ def main() -> None:
     download.add_argument("--start", default=DEFAULT_START)
     download.add_argument("--csv")
 
+    angel_download = commands.add_parser("angel-download")
+    angel_download.add_argument("--symbol", default=DEFAULT_SYMBOL)
+    angel_download.add_argument("--start", default=DEFAULT_START)
+
+    commands.add_parser("angel-check")
+
     backtest = commands.add_parser("backtest")
     _add_strategy_args(backtest)
 
     tip = commands.add_parser("tip")
     _add_strategy_args(tip)
+
+    model = commands.add_parser("model")
+    _add_strategy_args(model)
+    model.add_argument("--train-days", type=int, default=756)
+    model.add_argument("--test-days", type=int, default=252)
+    model.add_argument("--threshold", type=float)
 
     walkforward = commands.add_parser("walkforward")
     _add_strategy_args(walkforward)
@@ -50,7 +63,24 @@ def main() -> None:
 
     args = parser.parse_args()
 
+    if args.command == "angel-check":
+        try:
+            angel.login()
+        except angel.AngelError as error:
+            raise SystemExit(str(error))
+        print("Angel One login works")
+        return
+
     with store.connect() as conn:
+        if args.command == "angel-download":
+            try:
+                candles = angel.fetch_daily(args.symbol, args.start)
+            except angel.AngelError as error:
+                raise SystemExit(str(error))
+            count = store.upsert_candles(conn, args.symbol, candles)
+            print(f"Stored {count} Angel One candles for {args.symbol}, {candles['date'].iloc[0]:%Y-%m-%d} to {candles['date'].iloc[-1]:%Y-%m-%d}")
+            return
+
         if args.command == "download":
             candles = downloader.read_csv(args.csv) if args.csv else downloader.fetch_yahoo(args.symbol, args.start)
             count = store.upsert_candles(conn, args.symbol, candles)
@@ -64,6 +94,32 @@ def main() -> None:
         if args.command == "backtest":
             result = run_backtest(candles, _params(args), costs=CostModel())
             print(json.dumps(result["metrics"], indent=2))
+            return
+
+        if args.command == "model":
+            try:
+                result = model_walk_forward(
+                    candles,
+                    _params(args),
+                    train_days=args.train_days,
+                    test_days=args.test_days,
+                    threshold=args.threshold,
+                    costs=CostModel(),
+                )
+            except ValueError as error:
+                raise SystemExit(str(error))
+            print(json.dumps(result["metrics"], indent=2))
+            print(f"Threshold: {result['threshold']}  Folds: {result['fold_count']}, profitable: {result['positive_folds']}")
+            for fold in result["folds"]:
+                print(
+                    f"{fold['test_start']} to {fold['test_end']}  "
+                    f"signals {fold['signals']:>3}  trades {fold['test_trades']:>2}  "
+                    f"test {fold['test_return_pct']:>7.2f}%  "
+                    f"buy and hold {fold['test_buy_hold_pct']:>7.2f}%"
+                )
+            print("Top features:")
+            for item in result["importances"][:8]:
+                print(f"  {item['feature']:<12} {item['importance']:.3f}")
             return
 
         if args.command == "walkforward":

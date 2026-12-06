@@ -47,6 +47,17 @@ If Yahoo Finance is blocked or empty, download the index history CSV from NSE an
 python -m app.cli download --symbol ^NSEI --csv path\to\file.csv
 ```
 
+## Angel One data
+
+Copy `backend/.env.example` to `backend/.env` and fill in `ANGEL_API_KEY`, `ANGEL_CLIENT_CODE`, `ANGEL_PIN` and `ANGEL_TOTP_SECRET`. The file is ignored by git and stays on your machine.
+
+```powershell
+python -m app.cli angel-check
+python -m app.cli angel-download --symbol ^NSEI --start 2015-01-01
+```
+
+The dashboard has a matching "Download from Angel One" button. Only market data is read; no orders are placed.
+
 ## CLI
 
 ```text
@@ -54,6 +65,7 @@ python -m app.cli download --symbol ^NSEI --start 2015-01-01
 python -m app.cli backtest --fast 20 --slow 50 --target 4 --stop 2 --days 10
 python -m app.cli tip --symbol ^NSEI
 python -m app.cli walkforward --train-days 756 --test-days 252
+python -m app.cli model --train-days 756 --test-days 252
 ```
 
 ## API

@@ -67,6 +67,13 @@ export default function App() {
       await refresh();
     });
 
+  const downloadAngel = () =>
+    run("download", async () => {
+      const info = await api.downloadAngel(form.symbol, start);
+      setStatus(`Stored ${info.candles} Angel One candles for ${info.symbol} (${info.first_date} to ${info.last_date})`);
+      await refresh();
+    });
+
   const backtest = () =>
     run("backtest", async () => {
       setResult(await api.backtest(form));
@@ -115,6 +122,9 @@ export default function App() {
           </div>
           <button type="button" onClick={download} disabled={busy !== ""}>
             {busy === "download" ? "Downloading..." : "Download history"}
+          </button>
+          <button type="button" onClick={downloadAngel} disabled={busy !== ""}>
+            Download from Angel One
           </button>
           {status && <p className="muted">{status}</p>}
           {symbols.length > 0 && (

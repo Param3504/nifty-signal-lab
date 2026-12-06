@@ -5,8 +5,10 @@ from pydantic import BaseModel, Field
 from app.backtest.costs import CostModel
 from app.backtest.engine import StrategyParams, run_backtest
 from app.backtest.walkforward import walk_forward
+from app.features.candles import PATTERN_COLUMNS, build_features
+from app.models.lgbm_walkforward import model_walk_forward
 from app.config import DEFAULT_START, DEFAULT_SYMBOL
-from app.data import downloader, store
+from app.data import angel, downloader, store
 from app.tips.generator import build_tip
 
 app = FastAPI(title="Nifty Signal Lab")
@@ -51,6 +53,12 @@ class WalkForwardRequest(StrategyRequest):
     slow_grid: list[int] = Field(default_factory=lambda: [30, 50, 100, 200], max_length=10)
 
 
+class ModelRequest(StrategyRequest):
+    train_days: int = Field(756, ge=300, le=5000)
+    test_days: int = Field(252, ge=20, le=2000)
+    threshold: float | None = Field(None, gt=0, lt=1)
+
+
 def _candles_or_404(conn, symbol: str):
     candles = store.load_candles(conn, symbol)
     if candles.empty:
@@ -75,6 +83,24 @@ def download(request: DownloadRequest) -> dict:
         candles = downloader.fetch_yahoo(request.symbol, request.start)
     except Exception as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
+    with store.connect() as conn:
+        count = store.upsert_candles(conn, request.symbol, candles)
+    return {
+        "symbol": request.symbol,
+        "candles": count,
+        "first_date": candles["date"].iloc[0].strftime("%Y-%m-%d"),
+        "last_date": candles["date"].iloc[-1].strftime("%Y-%m-%d"),
+    }
+
+
+@app.post("/api/download/angel")
+def download_angel(request: DownloadRequest) -> dict:
+    try:
+        candles = angel.fetch_daily(request.symbol, request.start)
+    except angel.AngelError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Angel One request failed: {error}") from error
     with store.connect() as conn:
         count = store.upsert_candles(conn, request.symbol, candles)
     return {
@@ -122,6 +148,45 @@ def walkforward(request: WalkForwardRequest) -> dict:
         raise HTTPException(status_code=422, detail=str(error)) from error
     result["symbol"] = request.symbol
     return result
+
+
+@app.post("/api/model/walkforward")
+def model_walkforward(request: ModelRequest) -> dict:
+    with store.connect() as conn:
+        candles = _candles_or_404(conn, request.symbol)
+    try:
+        result = model_walk_forward(
+            candles,
+            request.params(),
+            train_days=request.train_days,
+            test_days=request.test_days,
+            threshold=request.threshold,
+            costs=CostModel(),
+            initial_capital=request.initial_capital,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    result["symbol"] = request.symbol
+    return result
+
+
+@app.get("/api/candles")
+def candles_with_patterns(symbol: str = DEFAULT_SYMBOL, limit: int = 120) -> list[dict]:
+    with store.connect() as conn:
+        candles = _candles_or_404(conn, symbol)
+    flags = build_features(candles)[PATTERN_COLUMNS]
+    frame = candles.join(flags).tail(min(max(limit, 10), 1000))
+    return [
+        {
+            "date": row.date.strftime("%Y-%m-%d"),
+            "open": row.open,
+            "high": row.high,
+            "low": row.low,
+            "close": row.close,
+            "patterns": [name for name in PATTERN_COLUMNS if getattr(row, name) == 1],
+        }
+        for row in frame.itertuples(index=False)
+    ]
 
 
 @app.get("/api/tips")
