@@ -332,3 +332,7 @@ th {
 .bars li { display: grid; grid-template-columns: 180px 1fr 56px; gap: 10px; align-items: center; font-size: 13px; }
 .bar { background: rgba(127, 127, 127, 0.15); border-radius: 4px; height: 8px; overflow: hidden; }
 .bar div { background: #3b82f6; height: 100%; }
+.price-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.price-bar .price { font-size: 28px; margin: 0 12px; }
+.tip-verdict { font-size: 22px; margin: 8px 0; }
+.tip-steps { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; }

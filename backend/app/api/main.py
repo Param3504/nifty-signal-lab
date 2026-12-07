@@ -12,6 +12,7 @@ from app.features.candles import PATTERN_COLUMNS, build_features
 from app.models.lgbm_walkforward import model_walk_forward
 from app.config import DEFAULT_START, DEFAULT_SYMBOL
 from app.data import angel, downloader, store
+from app.data.live import LiveFeed
 from app.data.universe import NIFTY50
 from app.portfolio.momentum import backtest_momentum, rank_stocks
 from app.tips.generator import build_tip
@@ -22,6 +23,7 @@ UNIVERSE_STATUS: dict = {"running": False, "done": 0, "total": 0, "failed": [], 
 UNIVERSE_LOCK = threading.Lock()
 
 app = FastAPI(title="Nifty Signal Lab")
+feed = LiveFeed()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -76,6 +78,21 @@ def _candles_or_404(conn, symbol: str):
     if candles.empty:
         raise HTTPException(status_code=404, detail=f"No data stored for {symbol}. Download it first.")
     return candles
+
+
+@app.on_event("startup")
+def start_live_feed() -> None:
+    try:
+        angel.credentials()
+    except angel.AngelError as error:
+        feed.message = str(error)
+        return
+    feed.start()
+
+
+@app.get("/api/price")
+def price() -> dict:
+    return feed.snapshot()
 
 
 @app.get("/api/health")

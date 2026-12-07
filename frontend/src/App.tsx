@@ -4,6 +4,7 @@ import DataViewer from "./components/DataViewer";
 import EquityChart from "./components/EquityChart";
 import MetricsGrid from "./components/MetricsGrid";
 import LongTermPanel from "./components/LongTermPanel";
+import PriceBar from "./components/PriceBar";
 import ModelTipPanel from "./components/ModelTipPanel";
 import ModelPanel from "./components/ModelPanel";
 import TipsPanel from "./components/TipsPanel";
@@ -102,6 +103,8 @@ export default function App() {
         <h1>Nifty Signal Lab</h1>
         <p>Backtest a moving-average baseline with real Indian trading costs, then log buy and sell tips.</p>
       </header>
+
+      <PriceBar />
 
       {error && <div className="alert">{error}</div>}
 

@@ -55,50 +55,61 @@ export default function ModelTipPanel({ form, onUpdated }: Props) {
         </div>
       </div>
       <p className="muted">
-        Trains the candle model on all stored history and scores the latest candle. This is an index signal only.
-        Picking an options or futures contract is not built yet.
+        Trains the candle model on all stored history and reads the latest candle to say buy or no trade for the next session.
       </p>
       {note && <p className="muted">{note}</p>}
       {error && <div className="alert">{error}</div>}
       {tip && standing && (
         <>
-          <h3 className={tip.action === "BUY" ? "good" : "muted"}>
-            {tip.action} (as of {tip.as_of}, close {price(tip.close)})
+          <h3 className={`tip-verdict ${tip.action === "BUY" ? "good" : "bad"}`}>
+            {tip.action === "BUY" ? "BUY signal for the next session" : "NO TRADE for the next session"}
           </h3>
           <p>
-            Chance of reaching the target before the stop: {(tip.probability * 100).toFixed(1)}%. Needed to trade:{" "}
-            {(tip.threshold * 100).toFixed(1)}%. Usual rate on any day: {(tip.base_rate * 100).toFixed(1)}%.
+            Based on the {tip.as_of} close of {price(tip.close)}, the model thinks there is a{" "}
+            <strong>{(tip.probability * 100).toFixed(1)}% chance</strong> that the price first rises by the target
+            amount before it falls to the stop within {form.time_limit_days} trading days.
+            {tip.action === "BUY"
+              ? ` That is above the ${(tip.threshold * 100).toFixed(1)}% needed to cover costs, so it signals a buy.`
+              : ` It needs at least ${(tip.threshold * 100).toFixed(1)}% to be worth trading after costs, so it stays out.`}
           </p>
-          {tip.action === "BUY" && (
+          {tip.action === "BUY" ? (
             <div className="table-wrap">
               <table>
                 <tbody>
                   <tr>
-                    <td>Entry</td>
+                    <td>Buy between</td>
                     <td className="num">
-                      {price(tip.entry_low)} to {price(tip.entry_high)}
+                      {price(tip.entry_low)} and {price(tip.entry_high)}
                     </td>
                   </tr>
                   <tr>
-                    <td>Target</td>
+                    <td>Sell for profit at (target)</td>
                     <td className="num">{price(tip.target)}</td>
                   </tr>
                   <tr>
-                    <td>Stop</td>
+                    <td>Sell to limit loss at (stop)</td>
                     <td className="num">{price(tip.stop)}</td>
                   </tr>
                   <tr>
-                    <td>Exit by</td>
+                    <td>If neither is hit, sell after</td>
                     <td className="num">{tip.time_limit_days} trading days</td>
                   </tr>
                 </tbody>
               </table>
             </div>
+          ) : (
+            <p className="muted">No entry, target or stop is shown because the model does not want to buy today.</p>
           )}
+          <p className="muted">How to read this:</p>
+          <ul className="tip-steps muted">
+            <li>Target and stop are set from the Strategy section: target {form.target_pct}%, stop {form.stop_pct}%.</li>
+            <li>On an average day the chance is only {(tip.base_rate * 100).toFixed(1)}%, so most days say no trade.</li>
+            <li>This is a signal on the Nifty index. It does not pick a futures or options contract.</li>
+          </ul>
           <p className="muted">
-            Track record on unseen years, after costs: model {standing.total_return_pct.toFixed(1)}% against{" "}
-            {standing.buy_hold_return_pct.toFixed(1)}% for buy and hold. {standing.positive_folds} of{" "}
-            {standing.fold_count} test windows were profitable. Do not rely on this tip.
+            Track record on years the model had not seen, after costs: the model made {standing.total_return_pct.toFixed(1)}%
+            while simply holding Nifty made {standing.buy_hold_return_pct.toFixed(1)}%. Only {standing.positive_folds} of{" "}
+            {standing.fold_count} yearly test windows were profitable. Treat this tip as an experiment, not advice.
           </p>
         </>
       )}

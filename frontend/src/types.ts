@@ -196,3 +196,15 @@ export interface ModelTip {
     trade_count: number;
   };
 }
+
+export interface PriceSnapshot {
+  symbol: string;
+  price: number | null;
+  price_time: string | null;
+  market_open: boolean;
+  last_close: number | null;
+  last_close_date: string | null;
+  prev_close: number | null;
+  last_candle_sync: string | null;
+  message: string;
+}

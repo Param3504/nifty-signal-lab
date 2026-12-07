@@ -4,6 +4,7 @@ import type {
   LongTermResult,
   ModelOptions,
   ModelTip,
+  PriceSnapshot,
   ModelResult,
   DownloadResult,
   StrategyForm,
@@ -55,6 +56,7 @@ export const api = {
   updateAngel: (symbol: string) =>
     post<{ symbol: string; last_date: string }>("/api/update/angel", { symbol }),
   modelTip: (form: StrategyForm) => post<ModelTip>("/api/model/tip", form),
+  price: () => request<PriceSnapshot>("/api/price"),
   tips: () => request<Tip[]>("/api/tips"),
   generateTip: (form: StrategyForm) => post<TipResponse>("/api/tips/generate", form),
 };
