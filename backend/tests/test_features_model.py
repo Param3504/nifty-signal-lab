@@ -137,3 +137,12 @@ def test_vix_features_are_causal(make_candles):
     changed = build_features(candles, altered_vix)
     assert "vix" in full.columns
     pd.testing.assert_frame_equal(full.iloc[:-1], changed.iloc[:-1])
+
+
+def test_model_tip_shape(make_candles):
+    from app.tips.model_tip import model_tip
+
+    tip = model_tip("^NSEI", make_candles(wavy(900)), StrategyParams())
+    assert tip["action"] in {"BUY", "NO TRADE"}
+    assert 0 <= tip["probability"] <= 1
+    assert (tip["target"] is not None) == (tip["action"] == "BUY")

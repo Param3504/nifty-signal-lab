@@ -3,6 +3,7 @@ import type {
   CandleRow,
   LongTermResult,
   ModelOptions,
+  ModelTip,
   ModelResult,
   DownloadResult,
   StrategyForm,
@@ -51,6 +52,9 @@ export const api = {
   universeStatus: () => request<UniverseStatus>("/api/download/universe/status"),
   longTerm: (topN: number, rebalanceDays: number) =>
     request<LongTermResult>(`/api/longterm?top_n=${topN}&rebalance_days=${rebalanceDays}`),
+  updateAngel: (symbol: string) =>
+    post<{ symbol: string; last_date: string }>("/api/update/angel", { symbol }),
+  modelTip: (form: StrategyForm) => post<ModelTip>("/api/model/tip", form),
   tips: () => request<Tip[]>("/api/tips"),
   generateTip: (form: StrategyForm) => post<TipResponse>("/api/tips/generate", form),
 };

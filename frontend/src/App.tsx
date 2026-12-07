@@ -4,6 +4,7 @@ import DataViewer from "./components/DataViewer";
 import EquityChart from "./components/EquityChart";
 import MetricsGrid from "./components/MetricsGrid";
 import LongTermPanel from "./components/LongTermPanel";
+import ModelTipPanel from "./components/ModelTipPanel";
 import ModelPanel from "./components/ModelPanel";
 import TipsPanel from "./components/TipsPanel";
 import TradesTable from "./components/TradesTable";
@@ -103,6 +104,8 @@ export default function App() {
       </header>
 
       {error && <div className="alert">{error}</div>}
+
+      <ModelTipPanel form={form} onUpdated={refresh} />
 
       <div className="grid">
         <section className="card">

@@ -173,3 +173,26 @@ export interface LongTermResult {
   top_n: number;
   symbols: number;
 }
+
+export interface ModelTip {
+  symbol: string;
+  as_of: string;
+  close: number;
+  probability: number;
+  threshold: number;
+  base_rate: number;
+  action: "BUY" | "NO TRADE";
+  entry_low: number | null;
+  entry_high: number | null;
+  target: number | null;
+  stop: number | null;
+  time_limit_days: number | null;
+  standing: {
+    total_return_pct: number;
+    buy_hold_return_pct: number;
+    max_drawdown_pct: number;
+    positive_folds: number;
+    fold_count: number;
+    trade_count: number;
+  };
+}

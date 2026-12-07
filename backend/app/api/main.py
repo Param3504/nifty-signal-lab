@@ -15,6 +15,7 @@ from app.data import angel, downloader, store
 from app.data.universe import NIFTY50
 from app.portfolio.momentum import backtest_momentum, rank_stocks
 from app.tips.generator import build_tip
+from app.tips.model_tip import model_tip
 
 VIX_SYMBOL = "^INDIAVIX"
 UNIVERSE_STATUS: dict = {"running": False, "done": 0, "total": 0, "failed": [], "message": ""}
@@ -253,6 +254,52 @@ def model_walkforward(request: ModelRequest) -> dict:
         raise HTTPException(status_code=422, detail=str(error)) from error
     result["symbol"] = request.symbol
     return result
+
+
+@app.post("/api/update/angel")
+def update_angel(request: DownloadRequest) -> dict:
+    with store.connect() as conn:
+        stored = store.load_candles(conn, request.symbol)
+    if stored.empty:
+        raise HTTPException(status_code=404, detail="Download full history first.")
+    since = (stored["date"].iloc[-1] - pd.Timedelta(days=7)).strftime("%Y-%m-%d")
+    try:
+        candles = angel.fetch_daily(request.symbol, since)
+    except angel.AngelError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Angel One request failed: {error}") from error
+    with store.connect() as conn:
+        store.upsert_candles(conn, request.symbol, candles)
+    return {"symbol": request.symbol, "last_date": candles["date"].iloc[-1].strftime("%Y-%m-%d")}
+
+
+@app.post("/api/model/tip")
+def model_tip_endpoint(request: ModelRequest) -> dict:
+    with store.connect() as conn:
+        candles = _candles_or_404(conn, request.symbol)
+    try:
+        tip = model_tip(request.symbol, candles, request.params(), threshold=request.threshold, costs=CostModel())
+        standing = model_walk_forward(
+            candles,
+            request.params(),
+            train_days=1008,
+            test_days=252,
+            threshold=request.threshold,
+            costs=CostModel(),
+            initial_capital=request.initial_capital,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    tip["standing"] = {
+        "total_return_pct": standing["metrics"]["total_return_pct"],
+        "buy_hold_return_pct": standing["metrics"]["buy_hold_return_pct"],
+        "max_drawdown_pct": standing["metrics"]["max_drawdown_pct"],
+        "positive_folds": standing["positive_folds"],
+        "fold_count": standing["fold_count"],
+        "trade_count": standing["trade_count"],
+    }
+    return tip
 
 
 @app.get("/api/candles")
