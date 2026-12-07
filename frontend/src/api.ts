@@ -1,6 +1,7 @@
 import type {
   BacktestResult,
   CandleRow,
+  ModelOptions,
   ModelResult,
   DownloadResult,
   StrategyForm,
@@ -42,8 +43,8 @@ export const api = {
     post<WalkForwardResult>("/api/walkforward", { ...form, train_days: trainDays, test_days: testDays }),
   candles: (symbol: string, limit: number) =>
     request<CandleRow[]>(`/api/candles?symbol=${encodeURIComponent(symbol)}&limit=${limit}`),
-  modelWalkForward: (form: StrategyForm, trainDays: number, testDays: number) =>
-    post<ModelResult>("/api/model/walkforward", { ...form, train_days: trainDays, test_days: testDays }),
+  modelWalkForward: (form: StrategyForm, options: ModelOptions) =>
+    post<ModelResult>("/api/model/walkforward", { ...form, ...options }),
   tips: () => request<Tip[]>("/api/tips"),
   generateTip: (form: StrategyForm) => post<TipResponse>("/api/tips/generate", form),
 };

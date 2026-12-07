@@ -133,5 +133,15 @@ export interface ModelResult {
   positive_folds: number;
   trade_count: number;
   threshold: number;
+  trend_filter: boolean;
+  used_vix: boolean;
   importances: { feature: string; importance: number }[];
+}
+
+export interface ModelOptions {
+  train_days: number;
+  test_days: number;
+  threshold?: number;
+  use_vix: boolean;
+  trend_filter: boolean;
 }

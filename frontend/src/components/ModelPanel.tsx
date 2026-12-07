@@ -13,6 +13,9 @@ const TRADING_DAYS_PER_YEAR = 252;
 export default function ModelPanel({ form }: Props) {
   const [trainYears, setTrainYears] = useState(3);
   const [testYears, setTestYears] = useState(1);
+  const [confidence, setConfidence] = useState("");
+  const [useVix, setUseVix] = useState(false);
+  const [trendFilter, setTrendFilter] = useState(false);
   const [result, setResult] = useState<ModelResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -21,12 +24,15 @@ export default function ModelPanel({ form }: Props) {
     setBusy(true);
     setError("");
     try {
+      const percent = Number(confidence);
       setResult(
-        await api.modelWalkForward(
-          form,
-          Math.round(trainYears * TRADING_DAYS_PER_YEAR),
-          Math.round(testYears * TRADING_DAYS_PER_YEAR),
-        ),
+        await api.modelWalkForward(form, {
+          train_days: Math.round(trainYears * TRADING_DAYS_PER_YEAR),
+          test_days: Math.round(testYears * TRADING_DAYS_PER_YEAR),
+          threshold: confidence.trim() !== "" && percent > 0 && percent < 100 ? percent / 100 : undefined,
+          use_vix: useVix,
+          trend_filter: trendFilter,
+        }),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -70,7 +76,26 @@ export default function ModelPanel({ form }: Props) {
             onChange={(e) => setTestYears(Number(e.target.value))}
           />
         </label>
+        <label>
+          Min confidence % (blank = auto)
+          <input
+            type="number"
+            min={1}
+            max={99}
+            step={1}
+            value={confidence}
+            onChange={(e) => setConfidence(e.target.value)}
+          />
+        </label>
       </div>
+      <label className="check">
+        <input type="checkbox" checked={useVix} onChange={(e) => setUseVix(e.target.checked)} />
+        Use India VIX (download symbol ^INDIAVIX with Yahoo first)
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={trendFilter} onChange={(e) => setTrendFilter(e.target.checked)} />
+        Only buy when price is above the 200-day average
+      </label>
       {error && <div className="alert">{error}</div>}
       {result && (
         <>

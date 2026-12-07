@@ -6,7 +6,7 @@ from lightgbm import LGBMClassifier
 
 from app.backtest.costs import CostModel
 from app.backtest.engine import StrategyParams, compute_metrics, run_backtest
-from app.features.candles import FEATURE_COLUMNS, build_features
+from app.features.candles import build_features
 from app.features.labels import triple_barrier_labels
 
 WARMUP = 60
@@ -47,6 +47,8 @@ def model_walk_forward(
     threshold: float | None = None,
     costs: CostModel | None = None,
     initial_capital: float = 100000.0,
+    vix: pd.DataFrame | None = None,
+    trend_filter: bool = False,
 ) -> dict:
     costs = costs or CostModel()
     frame = candles.reset_index(drop=True)
@@ -56,8 +58,8 @@ def model_walk_forward(
         raise ValueError("Training window is too short for the model")
 
     threshold = threshold if threshold is not None else break_even_threshold(base, costs)
-    features = build_features(frame)
-    columns = [name for name in FEATURE_COLUMNS if features[name].notna().any()]
+    features = build_features(frame, vix)
+    columns = [name for name in features.columns if features[name].notna().any()]
     trade_params = replace(base, exit_on_sell=False)
 
     folds: list[dict] = []
@@ -91,8 +93,11 @@ def model_walk_forward(
         else:
             probability = np.zeros(len(test_candles))
 
+        allowed = probability >= threshold
+        if trend_filter:
+            allowed = allowed & (test_features["dist_sma200"].fillna(-1).to_numpy() > 0)
         signals = pd.DataFrame(
-            {"buy": probability >= threshold, "sell": np.zeros(len(test_candles), dtype=bool)}
+            {"buy": allowed, "sell": np.zeros(len(test_candles), dtype=bool)}
         )
         result = run_backtest(
             test_candles, trade_params, costs=costs, initial_capital=capital, signals=signals
@@ -138,6 +143,8 @@ def model_walk_forward(
         "positive_folds": sum(1 for fold in folds if fold["test_return_pct"] > 0),
         "trade_count": len(trades),
         "threshold": threshold,
+        "trend_filter": trend_filter,
+        "used_vix": vix is not None,
         "importances": ranked,
         "train_days": train_days,
         "test_days": test_days,

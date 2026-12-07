@@ -11,6 +11,8 @@ from app.config import DEFAULT_START, DEFAULT_SYMBOL
 from app.data import angel, downloader, store
 from app.tips.generator import build_tip
 
+VIX_SYMBOL = "^INDIAVIX"
+
 app = FastAPI(title="Nifty Signal Lab")
 app.add_middleware(
     CORSMiddleware,
@@ -57,6 +59,8 @@ class ModelRequest(StrategyRequest):
     train_days: int = Field(756, ge=300, le=5000)
     test_days: int = Field(252, ge=20, le=2000)
     threshold: float | None = Field(None, gt=0, lt=1)
+    use_vix: bool = False
+    trend_filter: bool = False
 
 
 def _candles_or_404(conn, symbol: str):
@@ -154,6 +158,9 @@ def walkforward(request: WalkForwardRequest) -> dict:
 def model_walkforward(request: ModelRequest) -> dict:
     with store.connect() as conn:
         candles = _candles_or_404(conn, request.symbol)
+        vix = store.load_candles(conn, VIX_SYMBOL) if request.use_vix else None
+    if vix is not None and vix.empty:
+        raise HTTPException(status_code=404, detail=f"No data stored for {VIX_SYMBOL}. Download it first.")
     try:
         result = model_walk_forward(
             candles,
@@ -163,6 +170,8 @@ def model_walkforward(request: ModelRequest) -> dict:
             threshold=request.threshold,
             costs=CostModel(),
             initial_capital=request.initial_capital,
+            vix=vix,
+            trend_filter=request.trend_filter,
         )
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error

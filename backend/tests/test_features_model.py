@@ -124,3 +124,16 @@ def test_api_candles_and_model(client, make_candles):
     assert response.json()["fold_count"] == 4
     assert client.post("/api/model/walkforward", json={**body, "train_days": 1200, "test_days": 600}).status_code == 422
     assert client.get("/api/candles", params={"symbol": "NOPE"}).status_code == 404
+
+
+def test_vix_features_are_causal(make_candles):
+    import pandas as pd
+
+    candles = make_candles(wavy(400))
+    vix = pd.DataFrame({"date": candles["date"], "close": [14 + (i % 9) for i in range(len(candles))]})
+    full = build_features(candles, vix)
+    altered_vix = vix.copy()
+    altered_vix.loc[altered_vix.index[-1], "close"] = 99.0
+    changed = build_features(candles, altered_vix)
+    assert "vix" in full.columns
+    pd.testing.assert_frame_equal(full.iloc[:-1], changed.iloc[:-1])

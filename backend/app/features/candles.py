@@ -16,6 +16,10 @@ FEATURE_COLUMNS = [
     "dist_sma20",
     "dist_sma50",
     "volume_ratio",
+    "dist_sma200",
+    "sma50_slope",
+    "ret_60",
+    "drawdown_252",
     "hammer",
     "doji",
     "bull_engulf",
@@ -23,9 +27,10 @@ FEATURE_COLUMNS = [
 ]
 
 PATTERN_COLUMNS = ["hammer", "doji", "bull_engulf", "bear_engulf"]
+VIX_COLUMNS = ["vix", "vix_chg_5", "vix_rank_252"]
 
 
-def build_features(candles: pd.DataFrame) -> pd.DataFrame:
+def build_features(candles: pd.DataFrame, vix: pd.DataFrame | None = None) -> pd.DataFrame:
     open_ = candles["open"].astype(float)
     high = candles["high"].astype(float)
     low = candles["low"].astype(float)
@@ -56,6 +61,11 @@ def build_features(candles: pd.DataFrame) -> pd.DataFrame:
     out["dist_sma20"] = (close / close.rolling(20).mean() - 1) * 100
     out["dist_sma50"] = (close / close.rolling(50).mean() - 1) * 100
     out["volume_ratio"] = (volume / volume_mean).where(volume_mean > 0)
+    sma50 = close.rolling(50).mean()
+    out["dist_sma200"] = (close / close.rolling(200).mean() - 1) * 100
+    out["sma50_slope"] = (sma50 / sma50.shift(10) - 1) * 100
+    out["ret_60"] = close.pct_change(60) * 100
+    out["drawdown_252"] = (close / close.rolling(252, min_periods=60).max() - 1) * 100
 
     out["hammer"] = (
         (out["lower_wick"] >= 0.6) & (out["body_ratio"] <= 0.3) & (out["upper_wick"] <= 0.1)
@@ -67,4 +77,19 @@ def build_features(candles: pd.DataFrame) -> pd.DataFrame:
     out["bear_engulf"] = (
         (body < 0) & (previous_body > 0) & (close <= previous_open) & (open_ >= previous_close)
     ).astype(int)
-    return out[FEATURE_COLUMNS]
+    if vix is None:
+        return out[FEATURE_COLUMNS]
+    level = (
+        vix.assign(date=pd.to_datetime(vix["date"]).dt.normalize())
+        .drop_duplicates("date")
+        .set_index("date")["close"]
+        .astype(float)
+        .reindex(pd.to_datetime(candles["date"]).dt.normalize())
+        .ffill()
+        .reset_index(drop=True)
+    )
+    level.index = candles.index
+    out["vix"] = level
+    out["vix_chg_5"] = level.pct_change(5) * 100
+    out["vix_rank_252"] = level.rolling(252, min_periods=60).rank(pct=True)
+    return out[FEATURE_COLUMNS + VIX_COLUMNS]
