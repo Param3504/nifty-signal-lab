@@ -1,6 +1,7 @@
 import type {
   BacktestResult,
   CandleRow,
+  LongTermResult,
   ModelOptions,
   ModelResult,
   DownloadResult,
@@ -8,6 +9,7 @@ import type {
   SymbolInfo,
   Tip,
   TipResponse,
+  UniverseStatus,
   WalkForwardResult,
 } from "./types";
 
@@ -45,6 +47,10 @@ export const api = {
     request<CandleRow[]>(`/api/candles?symbol=${encodeURIComponent(symbol)}&limit=${limit}`),
   modelWalkForward: (form: StrategyForm, options: ModelOptions) =>
     post<ModelResult>("/api/model/walkforward", { ...form, ...options }),
+  downloadUniverse: (start: string) => post<UniverseStatus>("/api/download/universe", { start }),
+  universeStatus: () => request<UniverseStatus>("/api/download/universe/status"),
+  longTerm: (topN: number, rebalanceDays: number) =>
+    request<LongTermResult>(`/api/longterm?top_n=${topN}&rebalance_days=${rebalanceDays}`),
   tips: () => request<Tip[]>("/api/tips"),
   generateTip: (form: StrategyForm) => post<TipResponse>("/api/tips/generate", form),
 };

@@ -7,6 +7,7 @@ import pandas as pd
 from app.data.downloader import normalize
 
 INDEX_TOKENS = {"^NSEI": ("NSE", "99926000")}
+SCRIP_MASTER_URL = "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json"
 REQUIRED = {
     "api_key": "ANGEL_API_KEY",
     "client_code": "ANGEL_CLIENT_CODE",
@@ -48,10 +49,11 @@ def fetch_daily(
     chunk_days: int = 365,
     pause_seconds: float = 0.5,
     today: datetime | None = None,
+    instrument: tuple[str, str] | None = None,
 ) -> pd.DataFrame:
-    if symbol not in INDEX_TOKENS:
+    if instrument is None and symbol not in INDEX_TOKENS:
         raise AngelError(f"No Angel One token configured for {symbol}")
-    exchange, token = INDEX_TOKENS[symbol]
+    exchange, token = instrument or INDEX_TOKENS[symbol]
     client = client or login()
     end = today or datetime.now()
     cursor = datetime.fromisoformat(start)
@@ -81,3 +83,23 @@ def fetch_daily(
     frame = pd.DataFrame(rows, columns=["date", "open", "high", "low", "close", "volume"])
     frame["date"] = pd.to_datetime(frame["date"]).dt.tz_localize(None).dt.normalize()
     return normalize(frame)
+
+
+def parse_scrip_master(records: list[dict], symbols: list[str]) -> dict[str, tuple[str, str]]:
+    wanted = {f"{name}-EQ": name for name in symbols}
+    found: dict[str, tuple[str, str]] = {}
+    for record in records:
+        if record.get("exch_seg") != "NSE":
+            continue
+        name = wanted.get(record.get("symbol", ""))
+        if name and name not in found:
+            found[name] = ("NSE", str(record["token"]))
+    return found
+
+
+def resolve_instruments(symbols: list[str]) -> dict[str, tuple[str, str]]:
+    import httpx
+
+    response = httpx.get(SCRIP_MASTER_URL, timeout=60, follow_redirects=True)
+    response.raise_for_status()
+    return parse_scrip_master(response.json(), symbols)

@@ -145,3 +145,31 @@ export interface ModelOptions {
   use_vix: boolean;
   trend_filter: boolean;
 }
+
+export interface UniverseStatus {
+  running: boolean;
+  done: number;
+  total: number;
+  failed: string[];
+  message: string;
+}
+
+export interface LongTermResult {
+  metrics: {
+    total_return_pct: number;
+    cagr_pct: number;
+    max_drawdown_pct: number;
+    benchmark_return_pct: number;
+    benchmark_cagr_pct: number;
+    benchmark_max_drawdown_pct: number;
+    rebalances: number;
+    avg_turnover: number;
+  };
+  equity: EquityPoint[];
+  benchmark: EquityPoint[];
+  rebalances: { date: string; picks: string[]; turnover: number }[];
+  ranking: { symbol: string; momentum_pct: number; volatility_pct: number; above_200d: boolean }[];
+  as_of: string;
+  top_n: number;
+  symbols: number;
+}

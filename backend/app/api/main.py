@@ -1,3 +1,6 @@
+import threading
+
+import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -9,9 +12,13 @@ from app.features.candles import PATTERN_COLUMNS, build_features
 from app.models.lgbm_walkforward import model_walk_forward
 from app.config import DEFAULT_START, DEFAULT_SYMBOL
 from app.data import angel, downloader, store
+from app.data.universe import NIFTY50
+from app.portfolio.momentum import backtest_momentum, rank_stocks
 from app.tips.generator import build_tip
 
 VIX_SYMBOL = "^INDIAVIX"
+UNIVERSE_STATUS: dict = {"running": False, "done": 0, "total": 0, "failed": [], "message": ""}
+UNIVERSE_LOCK = threading.Lock()
 
 app = FastAPI(title="Nifty Signal Lab")
 app.add_middleware(
@@ -113,6 +120,75 @@ def download_angel(request: DownloadRequest) -> dict:
         "first_date": candles["date"].iloc[0].strftime("%Y-%m-%d"),
         "last_date": candles["date"].iloc[-1].strftime("%Y-%m-%d"),
     }
+
+
+def _download_universe(start: str) -> None:
+    try:
+        instruments = angel.resolve_instruments(NIFTY50)
+        client = angel.login()
+        UNIVERSE_STATUS.update(total=len(NIFTY50), done=0, failed=[], message="Downloading")
+        for name in NIFTY50:
+            try:
+                if name not in instruments:
+                    raise angel.AngelError("symbol not found in Angel One list")
+                candles = angel.fetch_daily(name, start, client=client, instrument=instruments[name])
+                with store.connect() as conn:
+                    store.upsert_candles(conn, name, candles)
+            except Exception as error:
+                UNIVERSE_STATUS["failed"].append(f"{name}: {error}")
+            UNIVERSE_STATUS["done"] += 1
+        UNIVERSE_STATUS["message"] = "Finished"
+    except Exception as error:
+        UNIVERSE_STATUS["message"] = f"Stopped: {error}"
+    finally:
+        UNIVERSE_STATUS["running"] = False
+
+
+@app.post("/api/download/universe")
+def download_universe(request: DownloadRequest) -> dict:
+    with UNIVERSE_LOCK:
+        if UNIVERSE_STATUS["running"]:
+            return dict(UNIVERSE_STATUS)
+        UNIVERSE_STATUS.update(running=True, done=0, total=len(NIFTY50), failed=[], message="Starting")
+    threading.Thread(target=_download_universe, args=(request.start,), daemon=True).start()
+    return dict(UNIVERSE_STATUS)
+
+
+@app.get("/api/download/universe/status")
+def download_universe_status() -> dict:
+    return dict(UNIVERSE_STATUS)
+
+
+@app.get("/api/longterm")
+def longterm(top_n: int = 10, rebalance_days: int = 21) -> dict:
+    top_n = min(max(top_n, 3), 30)
+    rebalance_days = min(max(rebalance_days, 5), 126)
+    series = {}
+    with store.connect() as conn:
+        for name in NIFTY50:
+            candles = store.load_candles(conn, name)
+            if not candles.empty:
+                series[name] = candles.set_index("date")["close"]
+    if len(series) < 10:
+        raise HTTPException(status_code=404, detail="Download the Nifty 50 stocks first (need at least 10).")
+    closes = pd.DataFrame(series).sort_index()
+    try:
+        result = backtest_momentum(closes, top_n=top_n, rebalance_days=rebalance_days, costs=CostModel())
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    table = rank_stocks(closes.ffill(limit=5))
+    result["ranking"] = [
+        {
+            "symbol": row.symbol,
+            "momentum_pct": round(float(row.momentum_pct), 2),
+            "volatility_pct": round(float(row.volatility_pct), 2),
+            "above_200d": bool(row.above_200d),
+        }
+        for row in table.head(20).itertuples(index=False)
+    ]
+    result["as_of"] = closes.index[-1].strftime("%Y-%m-%d")
+    result["top_n"] = top_n
+    return result
 
 
 @app.post("/api/backtest")
