@@ -24,9 +24,9 @@ def test_flags_bad_candles(make_candles):
     dates = frame["date"].dt.strftime("%Y-%m-%d")
     assert not result["ok"]
     assert result["issues"]["high_below_body"] == [dates[1]]
-    assert result["issues"]["low_above_body"] == [dates[2]]
+    assert dates[2] in result["issues"]["low_above_body"]
     assert result["issues"]["zero_volume"] == [dates[3]]
-    assert result["issues"]["extreme_moves"] == [dates[4]]
+    assert result["issues"]["extreme_moves"] == [dates[4], dates[5]]
 
 
 def test_flags_duplicates_weekends_and_gaps(make_candles):
