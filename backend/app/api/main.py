@@ -13,6 +13,7 @@ from app.models.lgbm_walkforward import model_walk_forward
 from app.config import DEFAULT_START, DEFAULT_SYMBOL
 from app.data import angel, downloader, store
 from app.data.live import LiveFeed
+from app.data.quality import check_candles
 from app.data.universe import NIFTY50
 from app.portfolio.momentum import backtest_momentum, rank_stocks
 from app.tips.generator import build_tip
@@ -336,6 +337,13 @@ def candles_with_patterns(symbol: str = DEFAULT_SYMBOL, limit: int = 120) -> lis
         }
         for row in frame.itertuples(index=False)
     ]
+
+
+@app.get("/api/quality")
+def quality(symbol: str = DEFAULT_SYMBOL) -> dict:
+    with store.connect() as conn:
+        candles = _candles_or_404(conn, symbol)
+    return {"symbol": symbol, **check_candles(candles)}
 
 
 @app.get("/api/tips")

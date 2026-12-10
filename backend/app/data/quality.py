@@ -1,0 +1,33 @@
+import pandas as pd
+
+MAX_GAP_DAYS = 5
+MAX_DAILY_MOVE_PCT = 15.0
+
+
+def check_candles(candles: pd.DataFrame) -> dict:
+    if candles.empty:
+        return {"rows": 0, "ok": True, "issues": {}}
+    dates = candles["date"]
+    prices = candles[["open", "high", "low", "close"]]
+    high_floor = candles[["open", "close", "low"]].max(axis=1)
+    low_ceiling = candles[["open", "close", "high"]].min(axis=1)
+    moves = candles["close"].pct_change().abs() * 100
+    gaps = dates.diff().dt.days
+
+    def stamps(mask: pd.Series) -> list[str]:
+        return [value.strftime("%Y-%m-%d") for value in dates[mask]]
+
+    issues = {
+        "duplicate_dates": stamps(dates.duplicated()),
+        "unsorted_dates": stamps(dates.diff().dt.days < 0),
+        "weekend_dates": stamps(dates.dt.dayofweek >= 5),
+        "non_positive_prices": stamps((prices <= 0).any(axis=1)),
+        "high_below_body": stamps(candles["high"] < high_floor),
+        "low_above_body": stamps(candles["low"] > low_ceiling),
+        "negative_volume": stamps(candles["volume"] < 0),
+        "zero_volume": stamps(candles["volume"] == 0),
+        "large_gaps": stamps(gaps > MAX_GAP_DAYS),
+        "extreme_moves": stamps(moves > MAX_DAILY_MOVE_PCT),
+    }
+    issues = {name: found for name, found in issues.items() if found}
+    return {"rows": len(candles), "ok": not issues, "issues": issues}
