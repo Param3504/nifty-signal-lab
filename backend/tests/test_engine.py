@@ -1,7 +1,8 @@
+import numpy as np
 import pandas as pd
 
 from app.backtest.costs import CostModel
-from app.backtest.engine import StrategyParams, run_backtest
+from app.backtest.engine import StrategyParams, compute_metrics, run_backtest
 
 ZERO = CostModel(
     brokerage_pct=0,
@@ -92,3 +93,16 @@ def test_equity_curve_matches_candle_count(make_candles):
     result = run_backtest(candles, StrategyParams(fast=3, slow=10), costs=CostModel())
     assert len(result["equity"]) == len(candles)
     assert result["metrics"]["max_drawdown_pct"] <= 0
+
+
+def test_sharpe_is_none_for_flat_equity(make_candles):
+    result = run_backtest(make_candles([100] * 10), StrategyParams())
+    assert result["metrics"]["sharpe_ratio"] is None
+
+
+def test_sharpe_matches_equity_returns(make_candles):
+    candles = make_candles([100, 101, 102, 103, 104])
+    equity = pd.Series([100000.0, 101000.0, 100500.0, 102000.0, 103000.0])
+    daily = equity.pct_change().dropna()
+    expected = round(float(daily.mean() / daily.std() * np.sqrt(252)), 2)
+    assert compute_metrics(equity, [], candles, 100000.0)["sharpe_ratio"] == expected

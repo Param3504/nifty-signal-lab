@@ -6,6 +6,8 @@ import pandas as pd
 from app.backtest.costs import CostModel
 from app.strategies.baseline import crossover_signals
 
+TRADING_DAYS = 252
+
 
 @dataclass(frozen=True)
 class StrategyParams:
@@ -47,6 +49,9 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
     losses = [t["pnl"] for t in trades if t["pnl"] <= 0]
     gross_loss = abs(sum(losses))
     buy_hold = (candles["close"].iloc[-1] / candles["close"].iloc[0] - 1) * 100
+    daily = equity.pct_change().dropna()
+    spread = float(daily.std())
+    sharpe = round(float(daily.mean()) / spread * np.sqrt(TRADING_DAYS), 2) if spread > 0 else None
     return {
         "final_equity": round(final, 2),
         "total_return_pct": round(total_return, 2),
@@ -58,6 +63,7 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
         "profit_factor": round(sum(wins) / gross_loss, 2) if gross_loss > 0 else None,
         "total_fees": round(sum(t["fees"] for t in trades), 2),
         "buy_hold_return_pct": round(float(buy_hold), 2),
+        "sharpe_ratio": sharpe,
     }
 
 
