@@ -121,3 +121,15 @@ def test_sharpe_matches_equity_returns(make_candles):
     daily = equity.pct_change().dropna()
     expected = round(float(daily.mean() / daily.std() * np.sqrt(252)), 2)
     assert compute_metrics(equity, [], candles, 100000.0)["sharpe_ratio"] == expected
+
+
+def test_max_drawdown_days_is_zero_for_rising_equity(make_candles):
+    candles = make_candles([100, 101, 102, 103])
+    equity = pd.Series([100000.0, 101000.0, 102000.0, 103000.0])
+    assert compute_metrics(equity, [], candles, 100000.0)["max_drawdown_days"] == 0
+
+
+def test_max_drawdown_days_counts_longest_underwater_run(make_candles):
+    candles = make_candles([100] * 8)
+    equity = pd.Series([100.0, 99.0, 98.0, 100.0, 101.0, 100.5, 100.2, 102.0])
+    assert compute_metrics(equity, [], candles, 100.0)["max_drawdown_days"] == 2

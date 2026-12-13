@@ -45,6 +45,11 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
     total_return = (final / initial_capital - 1) * 100
     cagr = ((final / initial_capital) ** (1 / years) - 1) * 100 if final > 0 else -100.0
     drawdown = (equity / equity.cummax() - 1) * 100
+    underwater = (drawdown < 0).to_numpy()
+    longest = run = 0
+    for flag in underwater:
+        run = run + 1 if flag else 0
+        longest = max(longest, run)
     wins = [t["pnl"] for t in trades if t["pnl"] > 0]
     losses = [t["pnl"] for t in trades if t["pnl"] <= 0]
     gross_loss = abs(sum(losses))
@@ -59,6 +64,7 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
         "total_return_pct": round(total_return, 2),
         "cagr_pct": round(cagr, 2),
         "max_drawdown_pct": round(float(drawdown.min()), 2),
+        "max_drawdown_days": longest,
         "trades": len(trades),
         "win_rate_pct": round(len(wins) / len(trades) * 100, 2) if trades else 0.0,
         "avg_trade_pct": round(float(np.mean([t["return_pct"] for t in trades])), 3) if trades else 0.0,
