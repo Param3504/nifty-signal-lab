@@ -59,6 +59,8 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
     sharpe = round(float(daily.mean()) / spread * np.sqrt(TRADING_DAYS), 2) if spread > 0 else None
     downside = float(np.sqrt((np.minimum(daily, 0.0) ** 2).mean())) if len(daily) else 0.0
     sortino = round(float(daily.mean()) / downside * np.sqrt(TRADING_DAYS), 2) if downside > 0 else None
+    max_dd = float(drawdown.min())
+    calmar = round(cagr / abs(max_dd), 2) if max_dd < 0 else None
     return {
         "final_equity": round(final, 2),
         "total_return_pct": round(total_return, 2),
@@ -73,6 +75,7 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
         "buy_hold_return_pct": round(float(buy_hold), 2),
         "sharpe_ratio": sharpe,
         "sortino_ratio": sortino,
+        "calmar_ratio": calmar,
     }
 
 

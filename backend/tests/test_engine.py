@@ -133,3 +133,16 @@ def test_max_drawdown_days_counts_longest_underwater_run(make_candles):
     candles = make_candles([100] * 8)
     equity = pd.Series([100.0, 99.0, 98.0, 100.0, 101.0, 100.5, 100.2, 102.0])
     assert compute_metrics(equity, [], candles, 100.0)["max_drawdown_days"] == 2
+
+
+def test_calmar_is_none_without_drawdown(make_candles):
+    candles = make_candles([100, 101, 102, 103])
+    equity = pd.Series([100000.0, 101000.0, 102000.0, 103000.0])
+    assert compute_metrics(equity, [], candles, 100000.0)["calmar_ratio"] is None
+
+
+def test_calmar_is_cagr_over_max_drawdown(make_candles):
+    candles = make_candles([100] * 8)
+    equity = pd.Series([100.0, 99.0, 98.0, 100.0, 101.0, 100.5, 100.2, 102.0])
+    cagr = ((102.0 / 100.0) ** (1 / ((candles["date"].iloc[-1] - candles["date"].iloc[0]).days / 365.25)) - 1) * 100
+    assert compute_metrics(equity, [], candles, 100.0)["calmar_ratio"] == round(cagr / 2.0, 2)
