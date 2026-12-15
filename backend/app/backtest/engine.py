@@ -61,6 +61,11 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
     sortino = round(float(daily.mean()) / downside * np.sqrt(TRADING_DAYS), 2) if downside > 0 else None
     max_dd = float(drawdown.min())
     calmar = round(cagr / abs(max_dd), 2) if max_dd < 0 else None
+    dates = pd.to_datetime(candles["date"]).dt.strftime("%Y-%m-%d").to_numpy()
+    held = np.zeros(len(dates), dtype=bool)
+    for t in trades:
+        held |= (dates >= t["entry_date"]) & (dates < t["exit_date"])
+    exposure = round(float(held.mean()) * 100, 2) if len(dates) else 0.0
     return {
         "final_equity": round(final, 2),
         "total_return_pct": round(total_return, 2),
@@ -76,6 +81,7 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
         "sharpe_ratio": sharpe,
         "sortino_ratio": sortino,
         "calmar_ratio": calmar,
+        "exposure_pct": exposure,
     }
 
 

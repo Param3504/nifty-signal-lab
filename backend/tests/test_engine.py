@@ -146,3 +146,17 @@ def test_calmar_is_cagr_over_max_drawdown(make_candles):
     equity = pd.Series([100.0, 99.0, 98.0, 100.0, 101.0, 100.5, 100.2, 102.0])
     cagr = ((102.0 / 100.0) ** (1 / ((candles["date"].iloc[-1] - candles["date"].iloc[0]).days / 365.25)) - 1) * 100
     assert compute_metrics(equity, [], candles, 100.0)["calmar_ratio"] == round(cagr / 2.0, 2)
+
+
+def test_exposure_is_zero_without_trades(make_candles):
+    candles = make_candles([100, 101, 102, 103])
+    equity = pd.Series([100.0, 100.0, 100.0, 100.0])
+    assert compute_metrics(equity, [], candles, 100.0)["exposure_pct"] == 0.0
+
+
+def test_exposure_counts_days_held(make_candles):
+    candles = make_candles([100] * 10)
+    dates = candles["date"].dt.strftime("%Y-%m-%d").tolist()
+    trades = [{"entry_date": dates[2], "exit_date": dates[6], "pnl": 1.0, "return_pct": 1.0, "fees": 0.0}]
+    equity = pd.Series([100.0] * 10)
+    assert compute_metrics(equity, trades, candles, 100.0)["exposure_pct"] == 40.0
