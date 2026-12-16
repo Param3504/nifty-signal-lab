@@ -50,6 +50,10 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
     for flag in underwater:
         run = run + 1 if flag else 0
         longest = max(longest, run)
+    streak = worst_streak = 0
+    for t in trades:
+        streak = streak + 1 if t["pnl"] <= 0 else 0
+        worst_streak = max(worst_streak, streak)
     wins = [t["pnl"] for t in trades if t["pnl"] > 0]
     losses = [t["pnl"] for t in trades if t["pnl"] <= 0]
     gross_loss = abs(sum(losses))
@@ -82,6 +86,7 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
         "sortino_ratio": sortino,
         "calmar_ratio": calmar,
         "exposure_pct": exposure,
+        "max_consecutive_losses": worst_streak,
     }
 
 

@@ -160,3 +160,21 @@ def test_exposure_counts_days_held(make_candles):
     trades = [{"entry_date": dates[2], "exit_date": dates[6], "pnl": 1.0, "return_pct": 1.0, "fees": 0.0}]
     equity = pd.Series([100.0] * 10)
     assert compute_metrics(equity, trades, candles, 100.0)["exposure_pct"] == 40.0
+
+
+def test_max_consecutive_losses_is_zero_without_trades(make_candles):
+    candles = make_candles([100, 101, 102, 103])
+    equity = pd.Series([100.0] * 4)
+    assert compute_metrics(equity, [], candles, 100.0)["max_consecutive_losses"] == 0
+
+
+def test_max_consecutive_losses_counts_longest_run(make_candles):
+    candles = make_candles([100] * 10)
+    dates = candles["date"].dt.strftime("%Y-%m-%d").tolist()
+    pnls = [1.0, -1.0, -2.0, 3.0, -1.0, -1.0, -1.0, 2.0]
+    trades = [
+        {"entry_date": dates[0], "exit_date": dates[1], "pnl": p, "return_pct": p, "fees": 0.0}
+        for p in pnls
+    ]
+    equity = pd.Series([100.0] * 10)
+    assert compute_metrics(equity, trades, candles, 100.0)["max_consecutive_losses"] == 3
