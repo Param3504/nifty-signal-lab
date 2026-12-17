@@ -70,6 +70,7 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
     for t in trades:
         held |= (dates >= t["entry_date"]) & (dates < t["exit_date"])
     exposure = round(float(held.mean()) * 100, 2) if len(dates) else 0.0
+    payoff = round((sum(wins) / len(wins)) / (gross_loss / len(losses)), 2) if wins and gross_loss > 0 else None
     return {
         "final_equity": round(final, 2),
         "total_return_pct": round(total_return, 2),
@@ -87,6 +88,7 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
         "calmar_ratio": calmar,
         "exposure_pct": exposure,
         "max_consecutive_losses": worst_streak,
+        "payoff_ratio": payoff,
     }
 
 

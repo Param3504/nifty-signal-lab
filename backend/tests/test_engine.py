@@ -178,3 +178,23 @@ def test_max_consecutive_losses_counts_longest_run(make_candles):
     ]
     equity = pd.Series([100.0] * 10)
     assert compute_metrics(equity, trades, candles, 100.0)["max_consecutive_losses"] == 3
+
+
+def test_payoff_ratio_is_average_win_over_average_loss(make_candles):
+    candles = make_candles([100] * 10)
+    dates = candles["date"].dt.strftime("%Y-%m-%d").tolist()
+    pnls = [6.0, 2.0, -1.0, -3.0]
+    trades = [
+        {"entry_date": dates[0], "exit_date": dates[1], "pnl": p, "return_pct": p, "fees": 0.0}
+        for p in pnls
+    ]
+    equity = pd.Series([100.0] * 10)
+    assert compute_metrics(equity, trades, candles, 100.0)["payoff_ratio"] == 2.0
+
+
+def test_payoff_ratio_is_none_without_wins_or_losses(make_candles):
+    candles = make_candles([100] * 4)
+    equity = pd.Series([100.0] * 4)
+    assert compute_metrics(equity, [], candles, 100.0)["payoff_ratio"] is None
+    trades = [{"entry_date": "2020-01-01", "exit_date": "2020-01-02", "pnl": 1.0, "return_pct": 1.0, "fees": 0.0}]
+    assert compute_metrics(equity, trades, candles, 100.0)["payoff_ratio"] is None
