@@ -198,3 +198,19 @@ def test_payoff_ratio_is_none_without_wins_or_losses(make_candles):
     assert compute_metrics(equity, [], candles, 100.0)["payoff_ratio"] is None
     trades = [{"entry_date": "2020-01-01", "exit_date": "2020-01-02", "pnl": 1.0, "return_pct": 1.0, "fees": 0.0}]
     assert compute_metrics(equity, trades, candles, 100.0)["payoff_ratio"] is None
+
+
+def test_avg_holding_days_is_mean_calendar_days_per_trade(make_candles):
+    candles = make_candles([100] * 10)
+    trades = [
+        {"entry_date": "2020-01-01", "exit_date": "2020-01-03", "pnl": 1.0, "return_pct": 1.0, "fees": 0.0},
+        {"entry_date": "2020-01-06", "exit_date": "2020-01-11", "pnl": -1.0, "return_pct": -1.0, "fees": 0.0},
+    ]
+    equity = pd.Series([100.0] * 10)
+    assert compute_metrics(equity, trades, candles, 100.0)["avg_holding_days"] == 3.5
+
+
+def test_avg_holding_days_is_none_without_trades(make_candles):
+    candles = make_candles([100] * 4)
+    equity = pd.Series([100.0] * 4)
+    assert compute_metrics(equity, [], candles, 100.0)["avg_holding_days"] is None
