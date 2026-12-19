@@ -214,3 +214,11 @@ def test_avg_holding_days_is_none_without_trades(make_candles):
     candles = make_candles([100] * 4)
     equity = pd.Series([100.0] * 4)
     assert compute_metrics(equity, [], candles, 100.0)["avg_holding_days"] is None
+
+
+def test_excess_vs_buy_hold_is_strategy_minus_buy_hold_return(make_candles):
+    candles = make_candles([100, 110, 120, 125])
+    equity = pd.Series([100.0, 105.0, 110.0, 115.0])
+    metrics = compute_metrics(equity, [], candles, 100.0)
+    assert metrics["buy_hold_return_pct"] == 25.0
+    assert metrics["excess_vs_buy_hold_pct"] == -10.0

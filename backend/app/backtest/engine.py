@@ -85,6 +85,7 @@ def compute_metrics(equity: pd.Series, trades: list[dict], candles: pd.DataFrame
         "profit_factor": round(sum(wins) / gross_loss, 2) if gross_loss > 0 else None,
         "total_fees": round(sum(t["fees"] for t in trades), 2),
         "buy_hold_return_pct": round(float(buy_hold), 2),
+        "excess_vs_buy_hold_pct": round(float(total_return - buy_hold), 2),
         "sharpe_ratio": sharpe,
         "sortino_ratio": sortino,
         "calmar_ratio": calmar,
