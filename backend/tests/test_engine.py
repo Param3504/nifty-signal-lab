@@ -222,3 +222,15 @@ def test_excess_vs_buy_hold_is_strategy_minus_buy_hold_return(make_candles):
     metrics = compute_metrics(equity, [], candles, 100.0)
     assert metrics["buy_hold_return_pct"] == 25.0
     assert metrics["excess_vs_buy_hold_pct"] == -10.0
+
+
+def test_equity_ignores_future_candles(make_candles):
+    rng = np.random.default_rng(7)
+    closes = 100 * np.exp(np.cumsum(rng.normal(0, 0.012, 400)))
+    candles = make_candles(closes, spread=0.8)
+    params = StrategyParams(fast=5, slow=15, time_limit_days=8)
+    cut = 250
+    full = run_backtest(candles, params, costs=CostModel())
+    partial = run_backtest(candles.iloc[:cut].copy(), params, costs=CostModel())
+    assert full["trades"]
+    assert [p["equity"] for p in partial["equity"][: cut - 1]] == [f["equity"] for f in full["equity"][: cut - 1]]
