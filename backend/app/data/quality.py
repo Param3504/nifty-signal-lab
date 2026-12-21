@@ -1,7 +1,19 @@
+from datetime import datetime, time, timezone
+from zoneinfo import ZoneInfo
+
 import pandas as pd
 
 MAX_GAP_DAYS = 5
 MAX_DAILY_MOVE_PCT = 15.0
+IST = ZoneInfo("Asia/Kolkata")
+CANDLE_FINAL = time(15, 45)
+
+
+def completed_candles(candles: pd.DataFrame, now: datetime | None = None) -> pd.DataFrame:
+    local = (now or datetime.now(timezone.utc)).astimezone(IST)
+    if candles.empty or local.time() >= CANDLE_FINAL:
+        return candles
+    return candles[candles["date"].dt.date != local.date()]
 
 
 def check_candles(candles: pd.DataFrame) -> dict:

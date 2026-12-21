@@ -82,6 +82,8 @@ python -m app.cli model --train-days 756 --test-days 252
 
 Tips are unique per symbol, side and signal date, so checking twice never duplicates one.
 
+Both the crossover tip and the model tip ignore the current day's candle until 15:45 IST, because it is still forming and a signal on it can disappear by the close.
+
 ## Roadmap
 
 1. Triple-barrier labels and a LightGBM model against the baseline

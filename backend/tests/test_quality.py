@@ -1,7 +1,13 @@
-import pandas as pd
+from datetime import datetime
 
+import pandas as pd
+import pytest
+
+from app.backtest.engine import StrategyParams
 from app.data import store
-from app.data.quality import check_candles
+from app.data.quality import check_candles, completed_candles
+from app.tips.generator import build_tip
+from app.tips.model_tip import model_tip
 
 
 def test_clean_series_passes(make_candles):
@@ -54,3 +60,32 @@ def test_quality_endpoint(tmp_path, monkeypatch, make_candles):
         store.upsert_candles(conn, "TEST", make_candles([100, 101, 102], spread=1.0))
     body = client.get("/api/quality", params={"symbol": "TEST"}).json()
     assert body == {"symbol": "TEST", "rows": 3, "ok": True, "issues": {}}
+
+
+@pytest.mark.parametrize(
+    "clock, rows",
+    [("09:10", 6), ("15:30", 6), ("15:44", 6), ("15:45", 7), ("20:00", 7)],
+)
+def test_todays_candle_is_used_only_after_it_is_final(make_candles, clock, rows):
+    candles = make_candles([10] * 7)
+    day = candles["date"].iloc[-1].strftime("%Y-%m-%d")
+    now = datetime.fromisoformat(f"{day}T{clock}:00+05:30")
+    assert len(completed_candles(candles, now)) == rows
+
+
+def test_no_tip_from_a_forming_candle(make_candles):
+    candles = make_candles([10] * 6 + [11])
+    day = candles["date"].iloc[-1].strftime("%Y-%m-%d")
+    params = StrategyParams(fast=2, slow=4)
+    during = datetime.fromisoformat(f"{day}T11:00:00+05:30")
+    after = datetime.fromisoformat(f"{day}T16:00:00+05:30")
+    assert build_tip("TEST", candles, params, now=during) is None
+    assert build_tip("TEST", candles, params, now=after)["signal_date"] == day
+
+
+def test_model_tip_skips_a_forming_candle(make_candles):
+    candles = make_candles([100 + (i % 9) * 2 + (i % 4) for i in range(420)], spread=2.0)
+    last_day = candles["date"].iloc[-1].strftime("%Y-%m-%d")
+    previous_day = candles["date"].iloc[-2].strftime("%Y-%m-%d")
+    now = datetime.fromisoformat(f"{last_day}T11:00:00+05:30")
+    assert model_tip("TEST", candles, StrategyParams(), now=now)["as_of"] == previous_day

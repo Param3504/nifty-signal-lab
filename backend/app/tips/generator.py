@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import pandas as pd
 
 from app.backtest.engine import StrategyParams
+from app.data.quality import completed_candles
 from app.strategies.baseline import crossover_signals
 
 
@@ -12,9 +13,9 @@ def build_tip(
     params: StrategyParams,
     now: datetime | None = None,
 ) -> dict | None:
-    if len(candles) < params.slow + 2:
+    frame = completed_candles(candles, now).reset_index(drop=True)
+    if len(frame) < params.slow + 2:
         return None
-    frame = candles.reset_index(drop=True)
     signals = crossover_signals(frame["close"], params.fast, params.slow)
     last = frame.iloc[-1]
     close = float(last["close"])

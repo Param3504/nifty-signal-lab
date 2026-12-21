@@ -1,10 +1,12 @@
 from dataclasses import replace
+from datetime import datetime
 
 import numpy as np
 import pandas as pd
 
 from app.backtest.costs import CostModel
 from app.backtest.engine import StrategyParams
+from app.data.quality import completed_candles
 from app.features.candles import build_features
 from app.features.labels import triple_barrier_labels
 from app.models.lgbm_walkforward import MIN_TRAIN_ROWS, WARMUP, _new_model, break_even_threshold
@@ -16,9 +18,10 @@ def model_tip(
     base: StrategyParams,
     threshold: float | None = None,
     costs: CostModel | None = None,
+    now: datetime | None = None,
 ) -> dict:
     costs = costs or CostModel()
-    frame = candles.reset_index(drop=True)
+    frame = completed_candles(candles, now).reset_index(drop=True)
     if len(frame) < 400:
         raise ValueError("Need at least 400 daily candles for a model tip")
     threshold = threshold if threshold is not None else break_even_threshold(base, costs)
