@@ -35,6 +35,16 @@ def test_flags_bad_candles(make_candles):
     assert result["issues"]["extreme_moves"] == [dates[4], dates[5]]
 
 
+def test_flags_missing_values(make_candles):
+    frame = make_candles([100, 101, 102, 103], spread=1.0)
+    frame.loc[1, "close"] = float("nan")
+    frame.loc[3, "volume"] = float("nan")
+    result = check_candles(frame)
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert not result["ok"]
+    assert result["issues"]["missing_values"] == [dates[1], dates[3]]
+
+
 def test_flags_duplicates_weekends_and_gaps(make_candles):
     frame = make_candles([100, 101, 102, 103], spread=1.0)
     frame.loc[1, "date"] = frame.loc[0, "date"]

@@ -30,6 +30,7 @@ def check_candles(candles: pd.DataFrame) -> dict:
         return [value.strftime("%Y-%m-%d") for value in dates[mask]]
 
     issues = {
+        "missing_values": stamps(candles[["open", "high", "low", "close", "volume"]].isna().any(axis=1)),
         "duplicate_dates": stamps(dates.duplicated()),
         "unsorted_dates": stamps(dates.diff().dt.days < 0),
         "weekend_dates": stamps(dates.dt.dayofweek >= 5),
