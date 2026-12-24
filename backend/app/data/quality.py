@@ -5,6 +5,7 @@ import pandas as pd
 
 MAX_GAP_DAYS = 5
 MAX_DAILY_MOVE_PCT = 15.0
+MAX_DAILY_RANGE_PCT = 20.0
 MAX_FLAT_CLOSES = 5
 IST = ZoneInfo("Asia/Kolkata")
 CANDLE_FINAL = time(15, 45)
@@ -25,6 +26,7 @@ def check_candles(candles: pd.DataFrame) -> dict:
     high_floor = candles[["open", "close", "low"]].max(axis=1)
     low_ceiling = candles[["open", "close", "high"]].min(axis=1)
     moves = candles["close"].pct_change().abs() * 100
+    ranges = (candles["high"] - candles["low"]) / candles["low"] * 100
     gaps = dates.diff().dt.days
     close = candles["close"]
     flat_run = close.groupby((close != close.shift()).cumsum()).cumcount() + 1
@@ -45,6 +47,7 @@ def check_candles(candles: pd.DataFrame) -> dict:
         "large_gaps": stamps(gaps > MAX_GAP_DAYS),
         "flat_closes": stamps(flat_run >= MAX_FLAT_CLOSES),
         "extreme_moves": stamps(moves > MAX_DAILY_MOVE_PCT),
+        "extreme_ranges": stamps(ranges > MAX_DAILY_RANGE_PCT),
     }
     issues = {name: found for name, found in issues.items() if found}
     return {"rows": len(candles), "ok": not issues, "issues": issues}

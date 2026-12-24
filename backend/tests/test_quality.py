@@ -45,6 +45,15 @@ def test_flags_missing_values(make_candles):
     assert result["issues"]["missing_values"] == [dates[1], dates[3]]
 
 
+def test_flags_extreme_intraday_ranges(make_candles):
+    frame = make_candles([100, 101, 102, 103], spread=1.0)
+    frame.loc[2, "high"] = 130.0
+    frame.loc[3, "low"] = 90.0
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert check_candles(frame)["issues"]["extreme_ranges"] == [dates[2]]
+    assert "extreme_ranges" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
+
+
 def test_flags_stuck_closes(make_candles):
     frame = make_candles([100, 101, 101, 101, 101, 101, 101, 102, 102], spread=1.0)
     dates = frame["date"].dt.strftime("%Y-%m-%d")
