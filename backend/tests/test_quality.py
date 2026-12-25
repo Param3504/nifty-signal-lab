@@ -54,6 +54,14 @@ def test_flags_extreme_intraday_ranges(make_candles):
     assert "extreme_ranges" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
 
 
+def test_flags_zero_range_candles(make_candles):
+    frame = make_candles([100, 101, 102, 103], spread=1.0)
+    frame.loc[2, ["open", "high", "low", "close"]] = 102.0
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert check_candles(frame)["issues"]["zero_range"] == [dates[2]]
+    assert "zero_range" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
+
+
 def test_flags_stuck_closes(make_candles):
     frame = make_candles([100, 101, 101, 101, 101, 101, 101, 102, 102], spread=1.0)
     dates = frame["date"].dt.strftime("%Y-%m-%d")

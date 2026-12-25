@@ -44,6 +44,7 @@ def check_candles(candles: pd.DataFrame) -> dict:
         "low_above_body": stamps(candles["low"] > low_ceiling),
         "negative_volume": stamps(candles["volume"] < 0),
         "zero_volume": stamps(candles["volume"] == 0),
+        "zero_range": stamps(candles["high"] == candles["low"]),
         "large_gaps": stamps(gaps > MAX_GAP_DAYS),
         "flat_closes": stamps(flat_run >= MAX_FLAT_CLOSES),
         "extreme_moves": stamps(moves > MAX_DAILY_MOVE_PCT),
