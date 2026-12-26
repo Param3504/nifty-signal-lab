@@ -18,7 +18,7 @@ def completed_candles(candles: pd.DataFrame, now: datetime | None = None) -> pd.
     return candles[candles["date"].dt.date != local.date()]
 
 
-def check_candles(candles: pd.DataFrame) -> dict:
+def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
     if candles.empty:
         return {"rows": 0, "ok": True, "issues": {}}
     dates = candles["date"]
@@ -28,6 +28,7 @@ def check_candles(candles: pd.DataFrame) -> dict:
     moves = candles["close"].pct_change().abs() * 100
     ranges = (candles["high"] - candles["low"]) / candles["low"] * 100
     gaps = dates.diff().dt.days
+    today = pd.Timestamp((now or datetime.now(timezone.utc)).astimezone(IST).date())
     close = candles["close"]
     flat_run = close.groupby((close != close.shift()).cumsum()).cumcount() + 1
 
@@ -38,6 +39,7 @@ def check_candles(candles: pd.DataFrame) -> dict:
         "missing_values": stamps(candles[["open", "high", "low", "close", "volume"]].isna().any(axis=1)),
         "duplicate_dates": stamps(dates.duplicated()),
         "unsorted_dates": stamps(dates.diff().dt.days < 0),
+        "future_dates": stamps(dates > today),
         "weekend_dates": stamps(dates.dt.dayofweek >= 5),
         "non_positive_prices": stamps((prices <= 0).any(axis=1)),
         "high_below_body": stamps(candles["high"] < high_floor),

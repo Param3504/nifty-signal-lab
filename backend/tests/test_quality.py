@@ -62,6 +62,14 @@ def test_flags_zero_range_candles(make_candles):
     assert "zero_range" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
 
 
+def test_flags_future_dates(make_candles):
+    frame = make_candles([100, 101, 102, 103], spread=1.0)
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    now = datetime.fromisoformat(f"{dates[1]}T20:00:00+05:30")
+    assert check_candles(frame, now)["issues"]["future_dates"] == [dates[2], dates[3]]
+    assert "future_dates" not in check_candles(frame, datetime.fromisoformat(f"{dates[3]}T09:00:00+05:30"))["issues"]
+
+
 def test_flags_stuck_closes(make_candles):
     frame = make_candles([100, 101, 101, 101, 101, 101, 101, 102, 102], spread=1.0)
     dates = frame["date"].dt.strftime("%Y-%m-%d")
