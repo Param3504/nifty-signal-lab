@@ -30,6 +30,8 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
     gaps = dates.diff().dt.days
     today = pd.Timestamp((now or datetime.now(timezone.utc)).astimezone(IST).date())
     close = candles["close"]
+    fields = ["open", "high", "low", "close", "volume"]
+    repeated = (candles[fields] == candles[fields].shift()).all(axis=1)
     flat_run = close.groupby((close != close.shift()).cumsum()).cumcount() + 1
 
     def stamps(mask: pd.Series) -> list[str]:
@@ -48,6 +50,7 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
         "zero_volume": stamps(candles["volume"] == 0),
         "zero_range": stamps(candles["high"] == candles["low"]),
         "large_gaps": stamps(gaps > MAX_GAP_DAYS),
+        "repeated_candles": stamps(repeated),
         "flat_closes": stamps(flat_run >= MAX_FLAT_CLOSES),
         "extreme_moves": stamps(moves > MAX_DAILY_MOVE_PCT),
         "extreme_ranges": stamps(ranges > MAX_DAILY_RANGE_PCT),

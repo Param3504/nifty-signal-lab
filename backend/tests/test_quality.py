@@ -70,6 +70,15 @@ def test_flags_future_dates(make_candles):
     assert "future_dates" not in check_candles(frame, datetime.fromisoformat(f"{dates[3]}T09:00:00+05:30"))["issues"]
 
 
+def test_flags_repeated_candles(make_candles):
+    frame = make_candles([100, 101, 102, 103], spread=1.0)
+    frame.loc[2, ["open", "high", "low", "close"]] = frame.loc[1, ["open", "high", "low", "close"]].to_numpy()
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert check_candles(frame)["issues"]["repeated_candles"] == [dates[2]]
+    frame.loc[2, "volume"] = 999.0
+    assert "repeated_candles" not in check_candles(frame)["issues"]
+
+
 def test_flags_stuck_closes(make_candles):
     frame = make_candles([100, 101, 101, 101, 101, 101, 101, 102, 102], spread=1.0)
     dates = frame["date"].dt.strftime("%Y-%m-%d")
