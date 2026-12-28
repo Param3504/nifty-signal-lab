@@ -140,3 +140,12 @@ def test_model_tip_skips_a_forming_candle(make_candles):
     previous_day = candles["date"].iloc[-2].strftime("%Y-%m-%d")
     now = datetime.fromisoformat(f"{last_day}T11:00:00+05:30")
     assert model_tip("TEST", candles, StrategyParams(), now=now)["as_of"] == previous_day
+
+
+def test_flags_extreme_overnight_gaps(make_candles):
+    frame = make_candles([100, 101, 102, 103], spread=1.0)
+    frame.loc[2, "open"] = 125.0
+    frame.loc[3, "open"] = 90.0
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert check_candles(frame)["issues"]["extreme_overnight_gaps"] == [dates[2]]
+    assert "extreme_overnight_gaps" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
