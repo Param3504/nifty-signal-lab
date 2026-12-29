@@ -149,3 +149,12 @@ def test_flags_extreme_overnight_gaps(make_candles):
     dates = frame["date"].dt.strftime("%Y-%m-%d")
     assert check_candles(frame)["issues"]["extreme_overnight_gaps"] == [dates[2]]
     assert "extreme_overnight_gaps" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
+
+
+def test_flags_volume_spikes_against_recent_median(make_candles):
+    frame = make_candles([100.0 + i % 3 for i in range(30)], spread=1.0)
+    frame.loc[25, "volume"] = 50000.0
+    frame.loc[3, "volume"] = 50000.0
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert check_candles(frame)["issues"]["volume_spikes"] == [dates[25]]
+    assert "volume_spikes" not in check_candles(make_candles([100.0] * 30, spread=1.0))["issues"]

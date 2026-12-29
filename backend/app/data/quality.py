@@ -8,6 +8,8 @@ MAX_DAILY_MOVE_PCT = 15.0
 MAX_DAILY_RANGE_PCT = 20.0
 MAX_OVERNIGHT_GAP_PCT = 15.0
 MAX_FLAT_CLOSES = 5
+VOLUME_SPIKE_MULTIPLE = 20.0
+VOLUME_SPIKE_WINDOW = 20
 IST = ZoneInfo("Asia/Kolkata")
 CANDLE_FINAL = time(15, 45)
 
@@ -34,6 +36,8 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
     close = candles["close"]
     fields = ["open", "high", "low", "close", "volume"]
     repeated = (candles[fields] == candles[fields].shift()).all(axis=1)
+    volume_base = candles["volume"].shift().rolling(VOLUME_SPIKE_WINDOW).median()
+    spikes = (volume_base > 0) & (candles["volume"] > volume_base * VOLUME_SPIKE_MULTIPLE)
     flat_run = close.groupby((close != close.shift()).cumsum()).cumcount() + 1
 
     def stamps(mask: pd.Series) -> list[str]:
@@ -51,6 +55,7 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
         "negative_volume": stamps(candles["volume"] < 0),
         "zero_volume": stamps(candles["volume"] == 0),
         "zero_range": stamps(candles["high"] == candles["low"]),
+        "volume_spikes": stamps(spikes),
         "large_gaps": stamps(gaps > MAX_GAP_DAYS),
         "repeated_candles": stamps(repeated),
         "flat_closes": stamps(flat_run >= MAX_FLAT_CLOSES),
