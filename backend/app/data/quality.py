@@ -38,6 +38,7 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
     repeated = (candles[fields] == candles[fields].shift()).all(axis=1)
     volume_base = candles["volume"].shift().rolling(VOLUME_SPIKE_WINDOW).median()
     spikes = (volume_base > 0) & (candles["volume"] > volume_base * VOLUME_SPIKE_MULTIPLE)
+    infinite = (candles[fields].abs() == float("inf")).any(axis=1)
     flat_run = close.groupby((close != close.shift()).cumsum()).cumcount() + 1
 
     def stamps(mask: pd.Series) -> list[str]:
@@ -45,6 +46,7 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
 
     issues = {
         "missing_values": stamps(candles[["open", "high", "low", "close", "volume"]].isna().any(axis=1)),
+        "infinite_values": stamps(infinite),
         "duplicate_dates": stamps(dates.duplicated()),
         "unsorted_dates": stamps(dates.diff().dt.days < 0),
         "future_dates": stamps(dates > today),

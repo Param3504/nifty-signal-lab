@@ -158,3 +158,12 @@ def test_flags_volume_spikes_against_recent_median(make_candles):
     dates = frame["date"].dt.strftime("%Y-%m-%d")
     assert check_candles(frame)["issues"]["volume_spikes"] == [dates[25]]
     assert "volume_spikes" not in check_candles(make_candles([100.0] * 30, spread=1.0))["issues"]
+
+
+def test_flags_infinite_values(make_candles):
+    frame = make_candles([100, 101, 102, 103], spread=1.0)
+    frame.loc[1, "high"] = float("inf")
+    frame.loc[3, "volume"] = float("inf")
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert check_candles(frame)["issues"]["infinite_values"] == [dates[1], dates[3]]
+    assert "infinite_values" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
