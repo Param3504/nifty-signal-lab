@@ -50,6 +50,7 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
         "duplicate_dates": stamps(dates.duplicated()),
         "unsorted_dates": stamps(dates.diff().dt.days < 0),
         "future_dates": stamps(dates > today),
+        "intraday_timestamps": stamps(dates != dates.dt.normalize()),
         "weekend_dates": stamps(dates.dt.dayofweek >= 5),
         "non_positive_prices": stamps((prices <= 0).any(axis=1)),
         "high_below_body": stamps(candles["high"] < high_floor),

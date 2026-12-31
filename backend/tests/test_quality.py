@@ -167,3 +167,11 @@ def test_flags_infinite_values(make_candles):
     dates = frame["date"].dt.strftime("%Y-%m-%d")
     assert check_candles(frame)["issues"]["infinite_values"] == [dates[1], dates[3]]
     assert "infinite_values" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
+
+
+def test_flags_timestamps_with_a_time_of_day(make_candles):
+    frame = make_candles([100, 101, 102, 103], spread=1.0)
+    frame.loc[1, "date"] = frame.loc[1, "date"] + pd.Timedelta(hours=9, minutes=15)
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert check_candles(frame)["issues"]["intraday_timestamps"] == [dates[1]]
+    assert "intraday_timestamps" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
