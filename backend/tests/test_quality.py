@@ -175,3 +175,14 @@ def test_flags_timestamps_with_a_time_of_day(make_candles):
     dates = frame["date"].dt.strftime("%Y-%m-%d")
     assert check_candles(frame)["issues"]["intraday_timestamps"] == [dates[1]]
     assert "intraday_timestamps" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
+
+
+def test_flags_closes_that_jump_and_reverse(make_candles):
+    frame = make_candles([100, 101, 102, 103, 104], spread=1.0)
+    frame.loc[2, "close"] = 120.0
+    frame.loc[2, "high"] = 121.0
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    assert check_candles(frame)["issues"]["close_reversals"] == [dates[2]]
+    assert "close_reversals" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
+    trend = make_candles([100, 112, 125, 140], spread=1.0)
+    assert "close_reversals" not in check_candles(trend)["issues"]

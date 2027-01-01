@@ -8,6 +8,7 @@ MAX_DAILY_MOVE_PCT = 15.0
 MAX_DAILY_RANGE_PCT = 20.0
 MAX_OVERNIGHT_GAP_PCT = 15.0
 MAX_FLAT_CLOSES = 5
+MIN_REVERSAL_PCT = 8.0
 VOLUME_SPIKE_MULTIPLE = 20.0
 VOLUME_SPIKE_WINDOW = 20
 IST = ZoneInfo("Asia/Kolkata")
@@ -39,6 +40,8 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
     volume_base = candles["volume"].shift().rolling(VOLUME_SPIKE_WINDOW).median()
     spikes = (volume_base > 0) & (candles["volume"] > volume_base * VOLUME_SPIKE_MULTIPLE)
     infinite = (candles[fields].abs() == float("inf")).any(axis=1)
+    step = close.pct_change() * 100
+    reversals = (step.abs() > MIN_REVERSAL_PCT) & (step.shift(-1).abs() > MIN_REVERSAL_PCT) & (step * step.shift(-1) < 0)
     flat_run = close.groupby((close != close.shift()).cumsum()).cumcount() + 1
 
     def stamps(mask: pd.Series) -> list[str]:
@@ -62,6 +65,7 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
         "large_gaps": stamps(gaps > MAX_GAP_DAYS),
         "repeated_candles": stamps(repeated),
         "flat_closes": stamps(flat_run >= MAX_FLAT_CLOSES),
+        "close_reversals": stamps(reversals),
         "extreme_moves": stamps(moves > MAX_DAILY_MOVE_PCT),
         "extreme_ranges": stamps(ranges > MAX_DAILY_RANGE_PCT),
         "extreme_overnight_gaps": stamps(overnight > MAX_OVERNIGHT_GAP_PCT),
