@@ -11,6 +11,7 @@ MAX_FLAT_CLOSES = 5
 MIN_REVERSAL_PCT = 8.0
 VOLUME_SPIKE_MULTIPLE = 20.0
 VOLUME_SPIKE_WINDOW = 20
+VOLUME_DROP_FRACTION = 0.05
 IST = ZoneInfo("Asia/Kolkata")
 CANDLE_FINAL = time(15, 45)
 
@@ -39,6 +40,7 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
     repeated = (candles[fields] == candles[fields].shift()).all(axis=1)
     volume_base = candles["volume"].shift().rolling(VOLUME_SPIKE_WINDOW).median()
     spikes = (volume_base > 0) & (candles["volume"] > volume_base * VOLUME_SPIKE_MULTIPLE)
+    drops = (volume_base > 0) & (candles["volume"] > 0) & (candles["volume"] < volume_base * VOLUME_DROP_FRACTION)
     infinite = (candles[fields].abs() == float("inf")).any(axis=1)
     step = close.pct_change() * 100
     reversals = (step.abs() > MIN_REVERSAL_PCT) & (step.shift(-1).abs() > MIN_REVERSAL_PCT) & (step * step.shift(-1) < 0)
@@ -62,6 +64,7 @@ def check_candles(candles: pd.DataFrame, now: datetime | None = None) -> dict:
         "zero_volume": stamps(candles["volume"] == 0),
         "zero_range": stamps(candles["high"] == candles["low"]),
         "volume_spikes": stamps(spikes),
+        "volume_drops": stamps(drops),
         "large_gaps": stamps(gaps > MAX_GAP_DAYS),
         "repeated_candles": stamps(repeated),
         "flat_closes": stamps(flat_run >= MAX_FLAT_CLOSES),

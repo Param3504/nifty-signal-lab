@@ -186,3 +186,14 @@ def test_flags_closes_that_jump_and_reverse(make_candles):
     assert "close_reversals" not in check_candles(make_candles([100, 101, 102], spread=1.0))["issues"]
     trend = make_candles([100, 112, 125, 140], spread=1.0)
     assert "close_reversals" not in check_candles(trend)["issues"]
+
+
+def test_flags_volume_drops_against_the_recent_median(make_candles):
+    frame = make_candles([100 + i for i in range(25)], spread=1.0)
+    frame.loc[22, "volume"] = 20.0
+    frame.loc[23, "volume"] = 0.0
+    dates = frame["date"].dt.strftime("%Y-%m-%d")
+    issues = check_candles(frame)["issues"]
+    assert issues["volume_drops"] == [dates[22]]
+    assert issues["zero_volume"] == [dates[23]]
+    assert "volume_drops" not in check_candles(make_candles([100 + i for i in range(25)], spread=1.0))["issues"]
